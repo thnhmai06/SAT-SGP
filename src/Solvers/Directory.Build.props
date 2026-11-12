@@ -1,0 +1,10 @@
+<Project>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <RootNamespace>SGP.Solvers.$(MSBuildProjectName)</RootNamespace>
+    <AssemblyName>SGP.Solvers.$(MSBuildProjectName)</AssemblyName>
+  </PropertyGroup>
+
+</Project>

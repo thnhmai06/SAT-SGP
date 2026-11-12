@@ -1,0 +1,13 @@
+## .NET
+bin/
+obj/
+*.user
+*.DotSettings.user
+TestResults/
+
+## Rider / VS
+.idea/
+.vs/
+
+## Benchmarks
+benchmark-results/
