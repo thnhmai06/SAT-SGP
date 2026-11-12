@@ -17,7 +17,10 @@ public class PlayerEqualityTests
     }
 
     [Fact]
-    public void DifferentId_NotEqual() => new Player().Should().NotBe(new Player());
+    public void DifferentId_NotEqual()
+    {
+        new Player().Should().NotBe(new Player());
+    }
 
     [Fact]
     public void SameId_SingleSetEntry()

@@ -1,12 +1,12 @@
 <Project>
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>SGP.$(MSBuildProjectName.Replace('.Tests', ''))</RootNamespace>
-    <AssemblyName>SGP.$(MSBuildProjectName)</AssemblyName>
-    <Version>1.0.0</Version>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>$(MSBuildProjectName.Replace('.Tests', ''))</RootNamespace>
+        <AssemblyName>$(MSBuildProjectName)</AssemblyName>
+        <Version>1.0.0</Version>
+    </PropertyGroup>
 
 </Project>

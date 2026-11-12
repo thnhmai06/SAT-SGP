@@ -15,20 +15,30 @@ public class RoundCreateTests
     }
 
     [Fact]
-    public void NullGroups_Rejected() => FluentActions.Invoking(() => new Round(null!)).Should().Throw<ArgumentNullException>();
+    public void NullGroups_Rejected()
+    {
+        FluentActions.Invoking(() => new Round(null!)).Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
-    public void EmptyGroups_Rejected() => FluentActions.Invoking(() => new Round([])).Should().Throw<ArgumentException>();
+    public void EmptyGroups_Rejected()
+    {
+        FluentActions.Invoking(() => new Round([])).Should().Throw<ArgumentException>();
+    }
 
     [Fact]
-    public void NullGroup_Rejected() => FluentActions.Invoking(() => new Round([null!])).Should().Throw<ArgumentNullException>();
+    public void NullGroup_Rejected()
+    {
+        FluentActions.Invoking(() => new Round([null!])).Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
     public void DifferentSizes_Rejected()
     {
         var p = TestData.Players(5);
 
-        FluentActions.Invoking(() => TestData.Round([p[0], p[1]], [p[2], p[3], p[4]])).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => TestData.Round([p[0], p[1]], [p[2], p[3], p[4]])).Should()
+            .Throw<ArgumentException>();
     }
 
     [Fact]

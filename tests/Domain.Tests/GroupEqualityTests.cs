@@ -17,7 +17,10 @@ public class GroupEqualityTests
     }
 
     [Fact]
-    public void DifferentPlayers_NotEqual() => TestData.Group(new Player()).Should().NotBe(TestData.Group(new Player()));
+    public void DifferentPlayers_NotEqual()
+    {
+        TestData.Group(new Player()).Should().NotBe(TestData.Group(new Player()));
+    }
 
     [Fact]
     public void SamePlayers_SingleSetEntry()

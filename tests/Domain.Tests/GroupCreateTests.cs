@@ -14,13 +14,22 @@ public class GroupCreateTests
     }
 
     [Fact]
-    public void NullPlayers_Rejected() => FluentActions.Invoking(() => new Group(null!)).Should().Throw<ArgumentNullException>();
+    public void NullPlayers_Rejected()
+    {
+        FluentActions.Invoking(() => new Group(null!)).Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
-    public void EmptyPlayers_Rejected() => FluentActions.Invoking(() => new Group([])).Should().Throw<ArgumentException>();
+    public void EmptyPlayers_Rejected()
+    {
+        FluentActions.Invoking(() => new Group([])).Should().Throw<ArgumentException>();
+    }
 
     [Fact]
-    public void NullPlayer_Rejected() => FluentActions.Invoking(() => new Group([null!])).Should().Throw<ArgumentNullException>();
+    public void NullPlayer_Rejected()
+    {
+        FluentActions.Invoking(() => new Group([null!])).Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
     public void SourceChanged_GroupUnchanged()

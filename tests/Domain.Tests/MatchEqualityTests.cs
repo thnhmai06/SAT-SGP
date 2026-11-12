@@ -27,6 +27,8 @@ public class MatchEqualityTests
     }
 
     [Fact]
-    public void DifferentRounds_NotEqual() =>
+    public void DifferentRounds_NotEqual()
+    {
         new Match([TestData.Round([new Player()])]).Should().NotBe(new Match([TestData.Round([new Player()])]));
+    }
 }

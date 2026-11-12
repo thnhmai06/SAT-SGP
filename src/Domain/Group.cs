@@ -7,7 +7,10 @@ public sealed class Group : IEquatable<Group>
 {
     /// <summary>Creates a group from the given players.</summary>
     /// <param name="players">The players in the group; the group keeps its own copy.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="players" /> is <see langword="null" /> or contains <see langword="null" />.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="players" /> is <see langword="null" /> or contains
+    ///     <see langword="null" />.
+    /// </exception>
     /// <exception cref="ArgumentException"><paramref name="players" /> is empty.</exception>
     public Group(IEnumerable<Player> players)
     {
@@ -28,11 +31,20 @@ public sealed class Group : IEquatable<Group>
     public IReadOnlySet<Player> Players { get; }
 
     /// <summary>Checks whether another group has the same players.</summary>
-    public bool Equals(Group? other) => other is not null && Players.SetEquals(other.Players);
+    public bool Equals(Group? other)
+    {
+        return other is not null && Players.SetEquals(other.Players);
+    }
 
     /// <inheritdoc />
-    public override bool Equals(object? obj) => Equals(obj as Group);
+    public override bool Equals(object? obj)
+    {
+        return Equals(obj as Group);
+    }
 
     /// <inheritdoc />
-    public override int GetHashCode() => Players.Aggregate(0, (hash, player) => hash ^ HashCode.Combine(player));
+    public override int GetHashCode()
+    {
+        return Players.Aggregate(0, (hash, player) => hash ^ HashCode.Combine(player));
+    }
 }

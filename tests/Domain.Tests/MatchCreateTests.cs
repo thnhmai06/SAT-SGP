@@ -16,13 +16,22 @@ public class MatchCreateTests
     }
 
     [Fact]
-    public void NullRounds_Rejected() => FluentActions.Invoking(() => new Match(null!)).Should().Throw<ArgumentNullException>();
+    public void NullRounds_Rejected()
+    {
+        FluentActions.Invoking(() => new Match(null!)).Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
-    public void EmptyRounds_Rejected() => FluentActions.Invoking(() => new Match([])).Should().Throw<ArgumentException>();
+    public void EmptyRounds_Rejected()
+    {
+        FluentActions.Invoking(() => new Match([])).Should().Throw<ArgumentException>();
+    }
 
     [Fact]
-    public void NullRound_Rejected() => FluentActions.Invoking(() => new Match([null!])).Should().Throw<ArgumentNullException>();
+    public void NullRound_Rejected()
+    {
+        FluentActions.Invoking(() => new Match([null!])).Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
     public void DifferentPlayers_Rejected()
@@ -62,12 +71,17 @@ public class MatchCreateTests
     public void RepeatedPairById_Rejected()
     {
         var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToArray();
-        Player[] Of(params int[] indexes) => [.. indexes.Select(i => new Player(ids[i]))];
 
         FluentActions.Invoking(() => new Match([
             TestData.Round(Of(0, 1), Of(2, 3)),
             TestData.Round(Of(1, 0), Of(3, 2))
         ])).Should().Throw<ArgumentException>();
+        return;
+
+        Player[] Of(params int[] indexes)
+        {
+            return [.. indexes.Select(i => new Player(ids[i]))];
+        }
     }
 
     [Fact]

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Evaluation\Capacity\SGP.Evaluation.Capacity.csproj"/>
+        <ProjectReference Include="..\Solvers\Cp\SGP.Solvers.Cp.csproj"/>
+        <ProjectReference Include="..\Solvers\Ilp\SGP.Solvers.Ilp.csproj"/>
+        <ProjectReference Include="..\Solvers\Sat\SGP.Solvers.Sat.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="XenoAtom.Terminal.UI" Version="3.11.0"/>
+    </ItemGroup>
+
+</Project>

@@ -17,7 +17,10 @@ public class RoundEqualityTests
     }
 
     [Fact]
-    public void DifferentGroups_NotEqual() => TestData.Round([new Player()]).Should().NotBe(TestData.Round([new Player()]));
+    public void DifferentGroups_NotEqual()
+    {
+        TestData.Round([new Player()]).Should().NotBe(TestData.Round([new Player()]));
+    }
 
     [Fact]
     public void SamePartition_SingleSetEntry()

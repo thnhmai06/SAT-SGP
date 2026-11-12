@@ -1,0 +1,88 @@
+using System.Globalization;
+using SGP.Solvers.Contracts;
+
+namespace SGP.Evaluation.Benchmark;
+
+/// <summary>Runs each request as a child process of the <c>worker</c> command and decides the verdict.</summary>
+/// <remarks>Separate processes give every run its own memory to measure and let a hung native solver be killed cleanly.</remarks>
+public sealed class ProcessRunner(
+    string fileName,
+    IReadOnlyList<string> leadingArgs,
+    string outDir,
+    int threads,
+    TimeSpan? grace = null) : IInstanceRunner
+{
+    /// <summary>How long past the timeout a process may live before it is killed.</summary>
+    public static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
+
+    /// <inheritdoc />
+    public RunRecord Run(RunRequest request, CancellationToken cancel = default)
+    {
+        var instance = request.Instance;
+        var stem = Path.Combine(outDir, request.Solver,
+            $"{instance.Groups}-{instance.GroupSize}-{instance.Weeks}-r{request.Repetition}");
+        var spec = new LaunchSpec(fileName,
+        [
+            .. leadingArgs, "worker", request.Solver,
+            instance.Groups.ToString(CultureInfo.InvariantCulture),
+            instance.GroupSize.ToString(CultureInfo.InvariantCulture),
+            instance.Weeks.ToString(CultureInfo.InvariantCulture),
+            TimeLimit.ToSeconds(request.Timeout).ToString(CultureInfo.InvariantCulture),
+            threads.ToString(CultureInfo.InvariantCulture)
+        ]);
+
+        // A run with no limit is never killed for taking long.
+        var hardLimit = request.Timeout.IsUnlimited() ? request.Timeout : request.Timeout + (grace ?? Grace);
+        var launch = ProcessLauncher.Run(spec, stem + ".out", stem + ".err", hardLimit, cancel);
+
+        return Decide(request, launch, File.ReadAllText(stem + ".out"), File.ReadAllText(stem + ".err"));
+    }
+
+    /// <summary>
+    ///     Turns what a process did into a verdict. The harness decides; the solver's own status is only a claim to
+    ///     check.
+    /// </summary>
+    internal static RunRecord Decide(RunRequest request, LaunchResult launch, string stdout, string stderr)
+    {
+        if (launch.Killed)
+            return Record(RunStatus.Timeout, "killed after the hard limit");
+
+        if (launch.ExitCode != 0)
+            return Record(RunStatus.Error,
+                stderr.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ??
+                $"exit code {launch.ExitCode}");
+
+        WireReport report;
+
+        try
+        {
+            report = Wire.Parse(stdout);
+        }
+        catch (FormatException e)
+        {
+            return Record(RunStatus.Error, e.Message);
+        }
+
+        if (report.Status == SolveStatus.Unknown)
+            return Record(RunStatus.Timeout, "solver gave up", report);
+
+        if (!request.Timeout.IsUnlimited() && report.Total > request.Timeout)
+            return Record(RunStatus.Timeout, "solver ran past the timeout", report);
+
+        if (report.Status == SolveStatus.Unsatisfied)
+            return Record(RunStatus.Unsatisfied, "", report);
+
+        return SolutionValidator.Check(request.Instance, report.Rounds) is { } error
+            ? Record(RunStatus.InvalidSolution, error, report)
+            : Record(RunStatus.Satisfied, "", report);
+
+        RunRecord Record(RunStatus status, string detail, WireReport? rp = null)
+        {
+            return new RunRecord(
+                request.Solver, request.Instance, request.Repetition, status,
+                rp?.PrepNanos / 1e9, rp?.SolveNanos / 1e9,
+                launch.Wall.TotalSeconds, launch.PeakRssTreeMb, launch.PeakRssMaxProcMb, launch.ExitCode, detail,
+                status == RunStatus.Satisfied ? rp?.Rounds : null);
+        }
+    }
+}

@@ -1,10 +1,23 @@
 <Solution>
-  <Folder Name="/Solvers/">
-    <Project Path="src/Solvers/Cp/Cp.csproj" />
-    <Project Path="src/Solvers/Ilp/Ilp.csproj" />
-    <Project Path="src/Solvers/Sat/Sat.csproj" />
-  </Folder>
-  <Project Path="src/Benchmarks/Benchmarks.csproj" />
-  <Project Path="src/Domain/Domain.csproj" />
-  <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
+    <Folder Name="/Sources/">
+        <Project Path="src/Domain/SGP.Domain.csproj"/>
+        <Project Path="src/SGP/SGP.csproj"/>
+    </Folder>
+    <Folder Name="/Sources/Evaluation/">
+        <Project Path="src/Evaluation/Benchmark/SGP.Evaluation.Benchmark.csproj"/>
+        <Project Path="src/Evaluation/Capacity/SGP.Evaluation.Capacity.csproj"/>
+    </Folder>
+    <Folder Name="/Sources/Solvers/">
+        <Project Path="src/Solvers/Contracts/SGP.Solvers.Contracts.csproj"/>
+        <Project Path="src/Solvers/Cp/SGP.Solvers.Cp.csproj"/>
+        <Project Path="src/Solvers/Ilp/SGP.Solvers.Ilp.csproj"/>
+        <Project Path="src/Solvers/Sat/SGP.Solvers.Sat.csproj"/>
+    </Folder>
+    <Folder Name="/Tests/">
+        <Project Path="tests/Domain.Tests/SGP.Domain.Tests.csproj"/>
+    </Folder>
+    <Folder Name="/Tests/Evaluation/">
+        <Project Path="tests/Evaluation/Benchmark.Tests/SGP.Evaluation.Benchmark.Tests.csproj"/>
+        <Project Path="tests/Evaluation/Capacity.Tests/SGP.Evaluation.Capacity.Tests.csproj"/>
+    </Folder>
 </Solution>
