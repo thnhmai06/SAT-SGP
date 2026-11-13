@@ -336,6 +336,12 @@ của cả lịch, thay cho hàng nghìn ràng buộc tổng. Cấu hình này g
 so với 0,2 giây; 5-3-7: 2,5 giây so với 0,1 giây). Ta giữ mô hình gán nhóm. Biểu diễn tập hợp không thử được vì CP
 Optimizer không có biến tập hợp, còn biểu diễn Boolean thuần giống hướng SAT nên đã có ở mục 3.
 
+#### Mức suy diễn
+
+Mức suy diễn `Extended` cho `allDiff` và `distribute` lọc miền giá trị mạnh hơn mức mặc định, nên đã được thử. Kết quả
+là một lần chạy kiểm tra trên ba ca (40 giây): 6-4-6 từ giải được trong 29,5 giây chuyển thành hết giờ, 8-3-9 không
+đổi (0,1 giây), 5-4-6 hết giờ ở cả hai. Ta giữ mức mặc định.
+
 ## 5. Hướng ILP
 
 ILP dùng mô hình cặp không có nhãn nhóm, kèm một bản phạt. Giá trị riêng của hướng này là lịch gần hợp lệ với số lần gặp
@@ -360,9 +366,8 @@ không phá được đối xứng này. Nhóm {1,5,9} ở đây không có số
 tắc phá đối xứng liên quan đến nhãn (cố định nhãn nhóm, sắp nhóm tự do) vì vậy không cần. Quy tắc cố định nhóm 1 tuần 2 viết
 được bằng ràng buộc tuyến tính: gán sẵn y[i,j,2] = 1 cho mọi cặp trong A. Quy tắc sắp tuần không được dùng (mục 5.4).
 
-Số ràng buộc bắc cầu khoảng 3 × C (n,3) × (w − 1). Với 8-4-10 là khoảng 134 nghìn, chấp nhận được. Với 9-9-10 là khoảng
-2,3 triệu, nên khi con số này vượt 200 000 thì mô hình không thêm hết ngay mà thêm dần qua callback của Gurobi, chỉ khi
-một nghiệm nguyên vi phạm.
+Số ràng buộc bắc cầu khoảng 3 × C (n,3) × (w − 1). Với 8-4-10 là khoảng 134 nghìn. Mô hình luôn thêm hết chúng ngay từ
+đầu, trước khi giải (mục 5.4).
 
 ### 5.2. Bản phạt và lịch gần hợp lệ
 
@@ -402,11 +407,11 @@ và 2. `MIPFocus=1` giải 4 trên 5 ca ở cả ba hạt giống, còn mặc đ
 giải được: mặc định giải 6-3-7 ở hạt giống 0 và 1 nhưng không ở hạt giống 2, và giải 5-5-6 chỉ ở hạt giống 2. Ta chốt
 `MIPFocus=1`, kèm cảnh báo rằng lợi thế này nhỏ và kết quả từng ca phụ thuộc hạt giống.
 
-#### Bắc cầu thêm dần
+#### Bắc cầu thêm sẵn
 
-Với lưới lớn (hơn 200 000 ràng buộc bắc cầu) mô hình thêm chúng dần qua callback thay vì thêm hết ngay. Để kiểm nhánh
-này, test ép ngưỡng về 0 trên 2-2-3, 3-3-4 và 4-4-5: kết luận giống nhánh thêm sẵn. Trên 3-3-5 (vô nghiệm) cả hai nhánh
-cùng cho lịch phạt nhỏ nhất với 9 lần gặp lặp. Hiệu năng của nhánh lazy trên lưới lớn chưa được đo.
+Mô hình luôn thêm toàn bộ ràng buộc bắc cầu ngay từ đầu, để chỉ có một đường chạy duy nhất. Ca lớn nhất của lưới
+`capacity` là 8-5-10, với 3 × C(40,3) × 9 = 266 760 ràng buộc. Ngoài lưới, số này tăng theo lập phương số người
+(9-9-10 khoảng 2,3 triệu), nên bộ nhớ và thời gian dựng mô hình sẽ là giới hạn trước tiên.
 
 ## 6. So sánh ba solver
 
@@ -491,7 +496,7 @@ chúng có thể không tối ưu cho các kích thước khác; đặc biệt, 
 ILP) dựa trên vài ca khác nhau.
 
 Với ILP, kết quả từng ca nhạy với hạt giống: ca nào giải được thay đổi giữa các hạt giống dù tổng số ca ổn định (mục
-5.4), và nhánh lazy của bắc cầu chưa được đo hiệu năng. Với SAT, việc BreakID báo 0 phép đối xứng chưa được giải thích.
+5.4). Với SAT, việc BreakID báo 0 phép đối xứng chưa được giải thích.
 Proof DRAT chứng minh công thức đã thêm quy tắc phá đối xứng là vô nghiệm, không chứng minh các quy tắc đó đúng.
 
 Chương trình chưa ghi số liệu bên trong từng solver (số biến, số mệnh đề, số lần thất bại, số nút), và chỉ chạy trên

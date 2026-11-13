@@ -32,15 +32,6 @@ public class IlpSolverSolveTests
         return model.Solve(limit);
     }
 
-    private static SolveOutcome Solve(Instance instance, int eagerLimit)
-    {
-        Assert.SkipUnless(Loads.Value, "Gurobi cannot be loaded here.");
-
-        using var model = new PairModel(instance, 1, eagerLimit);
-
-        return model.Solve(TimeSpan.FromSeconds(60));
-    }
-
     // The number of meetings beyond the first, summed over all pairs.
     private static int Repeats(Match match)
     {
@@ -87,7 +78,7 @@ public class IlpSolverSolveTests
     [InlineData(4, 3, 5)]
     public void NoSchedule_Unsatisfied(int groups, int size, int weeks)
     {
-        var outcome = Solve(new Instance(groups, size, weeks), PairModel.DefaultEagerLimit);
+        var outcome = Solve(new Instance(groups, size, weeks), TimeSpan.FromSeconds(60));
 
         outcome.Status.Should().Be(SolveStatus.Unsatisfied);
 
@@ -105,30 +96,6 @@ public class IlpSolverSolveTests
         outcome.Status.Should().Be(SolveStatus.Unsatisfied);
         outcome.Match!.Validate().Should().BeFalse();
         Repeats(outcome.Match).Should().Be(9);
-    }
-
-    [Theory]
-    [InlineData(2, 2, 3)]
-    [InlineData(3, 3, 4)]
-    [InlineData(4, 4, 5)]
-    public void LazyTransitivity_SameAnswerAsEager(int groups, int size, int weeks)
-    {
-        var instance = new Instance(groups, size, weeks);
-        var eager = Solve(instance, PairModel.DefaultEagerLimit);
-        var lazy = Solve(instance, 0);
-
-        lazy.Status.Should().Be(eager.Status);
-        lazy.Match!.Validate().Should().BeTrue();
-    }
-
-    [Fact]
-    public void LazyTransitivity_SameBestScheduleWhenRepeatsAreNeeded()
-    {
-        var instance = new Instance(3, 3, 5);
-        var lazy = Solve(instance, 0);
-
-        lazy.Status.Should().Be(SolveStatus.Unsatisfied);
-        Repeats(lazy.Match!).Should().Be(Repeats(Solve(instance, PairModel.DefaultEagerLimit).Match!));
     }
 
     [Fact]

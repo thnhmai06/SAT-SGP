@@ -13,9 +13,6 @@ namespace SGP.Solvers.Ilp;
 /// </summary>
 internal sealed class PairModel : ISolverModel
 {
-    /// <summary>The default number of transitivity constraints up to which all of them are added before solving.</summary>
-    internal const int DefaultEagerLimit = 200_000;
-
     private readonly GRBEnv _env;
     private readonly Layout _layout;
     private readonly GRBModel _model;
@@ -23,8 +20,7 @@ internal sealed class PairModel : ISolverModel
 
     /// <param name="instance">The instance to solve.</param>
     /// <param name="threads">The number of threads Gurobi may use.</param>
-    /// <param name="eagerLimit">Up to this many transitivity constraints are added before solving; beyond it they are lazy.</param>
-    public PairModel(Instance instance, int threads, int eagerLimit = DefaultEagerLimit)
+    public PairModel(Instance instance, int threads)
     {
         _layout = new Layout(instance);
         _env = new GRBEnv(true);
@@ -52,18 +48,7 @@ internal sealed class PairModel : ISolverModel
         AddMeetings();
         FixAnchors();
 
-        var triples = 3L * players * (players - 1) * (players - 2) / 6 * (_layout.Weeks - 1);
-
-        if (triples <= eagerLimit)
-        {
-            AddAllTransitivity();
-        }
-        else
-        {
-            // Gurobi needs this set before a callback adds lazy constraints.
-            _model.Parameters.LazyConstraints = 1;
-            _model.SetCallback(new Lazy(this));
-        }
+        AddAllTransitivity();
     }
 
     public SolveOutcome Solve(TimeSpan timeLimit)
@@ -215,37 +200,5 @@ internal sealed class PairModel : ISolverModel
         }
 
         return Schedule.ToMatch(Schedule.Rounds(_layout, groupOf));
-    }
-
-    private sealed class Lazy(PairModel owner) : GRBCallback
-    {
-        protected override void Callback()
-        {
-            if (where != GRB.Callback.MIPSOL)
-                return;
-
-            var layout = owner._layout;
-
-            for (var week = 1; week < layout.Weeks; week++)
-            {
-                var values = new double[layout.Players, layout.Players];
-
-                for (var i = 0; i < layout.Players; i++)
-                for (var j = i + 1; j < layout.Players; j++)
-                    if (owner._together[week][i, j] is { } y)
-                        values[i, j] = values[j, i] = GetSolution(y);
-
-                foreach (var (left, middle, right) in Transitivity.Broken(layout.Players, (a, b) => values[a, b] > 0.5))
-                {
-                    var grid = owner._together[week];
-                    var chain = grid[left, middle]! + grid[middle, right]!;
-
-                    if (grid[left, right] is { } closing)
-                        chain -= closing;
-
-                    AddLazy(chain, GRB.LESS_EQUAL, 1);
-                }
-            }
-        }
     }
 }
