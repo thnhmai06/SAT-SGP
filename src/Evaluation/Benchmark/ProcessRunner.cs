@@ -64,7 +64,10 @@ public sealed class ProcessRunner(
         }
 
         if (report.Status == SolveStatus.Unknown)
-            return Record(RunStatus.Timeout, "solver gave up", report);
+            return Record(RunStatus.Timeout,
+                report.Rounds.Count == 0
+                    ? "solver gave up"
+                    : $"solver gave up; best schedule repeats {Repeats(report.Rounds)} meetings", report);
 
         if (!request.Timeout.IsUnlimited() && report.Total > request.Timeout)
             return Record(RunStatus.Timeout, "solver ran past the timeout", report);
@@ -84,5 +87,17 @@ public sealed class ProcessRunner(
                 launch.Wall.TotalSeconds, launch.PeakRssTreeMb, launch.PeakRssMaxProcMb, launch.ExitCode, detail,
                 status == RunStatus.Satisfied ? rp?.Rounds : null);
         }
+    }
+
+    // A pair that meets k times counts k - 1 repeats.
+    private static int Repeats(IReadOnlyList<int[][]> rounds)
+    {
+        var met = new HashSet<(int, int)>();
+
+        return (from round in rounds
+            from members in round
+            from i in Enumerable.Range(0, members.Length)
+            from j in Enumerable.Range(i + 1, members.Length - i - 1)
+            select (Math.Min(members[i], members[j]), Math.Max(members[i], members[j]))).Count(pair => !met.Add(pair));
     }
 }

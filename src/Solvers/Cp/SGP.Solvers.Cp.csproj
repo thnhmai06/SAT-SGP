@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\Contracts\SGP.Solvers.Contracts.csproj"/>
+        <ProjectReference Include="..\Common\SGP.Solvers.Common.csproj"/>
     </ItemGroup>
 
 </Project>

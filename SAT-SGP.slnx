@@ -8,6 +8,7 @@
         <Project Path="src/Evaluation/Capacity/SGP.Evaluation.Capacity.csproj"/>
     </Folder>
     <Folder Name="/Sources/Solvers/">
+        <Project Path="src/Solvers/Common/SGP.Solvers.Common.csproj"/>
         <Project Path="src/Solvers/Contracts/SGP.Solvers.Contracts.csproj"/>
         <Project Path="src/Solvers/Cp/SGP.Solvers.Cp.csproj"/>
         <Project Path="src/Solvers/Ilp/SGP.Solvers.Ilp.csproj"/>
@@ -15,6 +16,12 @@
     </Folder>
     <Folder Name="/Tests/">
         <Project Path="tests/Domain.Tests/SGP.Domain.Tests.csproj"/>
+    </Folder>
+    <Folder Name="/Tests/Solvers/">
+        <Project Path="tests/Solvers/Common.Tests/SGP.Solvers.Common.Tests.csproj"/>
+        <Project Path="tests/Solvers/Cp.Tests/SGP.Solvers.Cp.Tests.csproj"/>
+        <Project Path="tests/Solvers/Ilp.Tests/SGP.Solvers.Ilp.Tests.csproj"/>
+        <Project Path="tests/Solvers/Sat.Tests/SGP.Solvers.Sat.Tests.csproj"/>
     </Folder>
     <Folder Name="/Tests/Evaluation/">
         <Project Path="tests/Evaluation/Benchmark.Tests/SGP.Evaluation.Benchmark.Tests.csproj"/>

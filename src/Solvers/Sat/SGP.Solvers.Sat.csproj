@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\Contracts\SGP.Solvers.Contracts.csproj"/>
+        <ProjectReference Include="..\Common\SGP.Solvers.Common.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SGP.Solvers.Sat.Tests"/>
     </ItemGroup>
 
 </Project>

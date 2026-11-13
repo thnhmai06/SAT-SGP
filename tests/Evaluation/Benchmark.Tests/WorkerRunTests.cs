@@ -84,6 +84,21 @@ public class WorkerRunTests
         SolutionValidator.Check(Instance, report.Rounds).Should().BeNull();
     }
 
+    [Fact]
+    public void UnknownWithMatch_ScheduleStillReported()
+    {
+        var p = Enumerable.Range(0, 4).Select(_ => new Player()).ToArray();
+        var round = new Round([new Group([p[0], p[1]]), new Group([p[2], p[3]])]);
+        var match = new Match([round, round]);
+
+        var report = Worker.Run(
+            new FakeSolver(TimeSpan.Zero, TimeSpan.Zero, _ => new SolveOutcome(SolveStatus.Unknown, match)),
+            Instance, TimeSpan.FromSeconds(10), 1);
+
+        report.Status.Should().Be(SolveStatus.Unknown);
+        report.Rounds.Should().HaveCount(2);
+    }
+
     private sealed class FakeSolver(TimeSpan initialize, TimeSpan build, Func<TimeSpan, SolveOutcome> solve) : ISolver
     {
         public string Name => "fake";

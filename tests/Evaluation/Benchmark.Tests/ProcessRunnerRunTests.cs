@@ -16,6 +16,7 @@ public sealed class ProcessRunnerRunTests : IDisposable
                                     wrongdim) header SAT; echo "ROUND 0 1|2 3";;
                                     unsat) header UNSAT;;
                                     unknown) header UNKNOWN;;
+                                    unknownwith) header UNKNOWN; echo "ROUND 0 1|2 3"; echo "ROUND 0 1|2 3";;
                                     garbage) echo hello;;
                                     fail) echo boom >&2; exit 3;;
                                     slowsat) sleep 2.5; header SAT; rounds;;
@@ -79,6 +80,15 @@ public sealed class ProcessRunnerRunTests : IDisposable
     public void ReportedUnknown_Timeout()
     {
         Run("unknown").Status.Should().Be(RunStatus.Timeout);
+    }
+
+    [Fact]
+    public void ReportedUnknownWithSchedule_TimeoutNamingTheRepeats()
+    {
+        var record = Run("unknownwith", 2);
+
+        record.Status.Should().Be(RunStatus.Timeout);
+        record.Detail.Should().Contain("repeats 2 meetings");
     }
 
     [Fact]

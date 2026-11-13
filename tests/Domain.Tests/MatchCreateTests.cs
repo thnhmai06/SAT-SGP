@@ -34,48 +34,48 @@ public class MatchCreateTests
     }
 
     [Fact]
-    public void DifferentPlayers_Rejected()
+    public void DifferentPlayers_Invalid()
     {
         var p = TestData.Players(5);
 
         // Same group size and no repeated pair, but the fourth player is replaced by the fifth.
-        FluentActions.Invoking(() => new Match([
+        new Match([
             TestData.Round([p[0], p[1]], [p[2], p[3]]),
             TestData.Round([p[0], p[2]], [p[1], p[4]])
-        ])).Should().Throw<ArgumentException>();
+        ]).Validate().Should().BeFalse();
     }
 
     [Fact]
-    public void DifferentGroupSizes_Rejected()
+    public void DifferentGroupSizes_Invalid()
     {
         var p = TestData.Players(6);
 
-        FluentActions.Invoking(() => new Match([
+        new Match([
             TestData.Round([p[0], p[1]], [p[2], p[3]], [p[4], p[5]]),
             TestData.Round([p[0], p[2], p[4]], [p[1], p[3], p[5]])
-        ])).Should().Throw<ArgumentException>();
+        ]).Validate().Should().BeFalse();
     }
 
     [Fact]
-    public void RepeatedPair_Rejected()
+    public void RepeatedPair_Invalid()
     {
         var p = TestData.Players(4);
 
-        FluentActions.Invoking(() => new Match([
+        new Match([
             TestData.Round([p[0], p[1]], [p[2], p[3]]),
             TestData.Round([p[1], p[0]], [p[3], p[2]])
-        ])).Should().Throw<ArgumentException>();
+        ]).Validate().Should().BeFalse();
     }
 
     [Fact]
-    public void RepeatedPairById_Rejected()
+    public void RepeatedPairById_Invalid()
     {
         var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToArray();
 
-        FluentActions.Invoking(() => new Match([
+        new Match([
             TestData.Round(Of(0, 1), Of(2, 3)),
             TestData.Round(Of(1, 0), Of(3, 2))
-        ])).Should().Throw<ArgumentException>();
+        ]).Validate().Should().BeFalse();
         return;
 
         Player[] Of(params int[] indexes)
@@ -85,14 +85,14 @@ public class MatchCreateTests
     }
 
     [Fact]
-    public void PlayersMeetOnce_Accepted()
+    public void PlayersMeetOnce_Valid()
     {
         var p = TestData.Players(9);
 
-        FluentActions.Invoking(() => new Match([
+        new Match([
             TestData.Round([p[0], p[1], p[2]], [p[3], p[4], p[5]], [p[6], p[7], p[8]]),
             TestData.Round([p[0], p[3], p[6]], [p[1], p[4], p[7]], [p[2], p[5], p[8]])
-        ])).Should().NotThrow();
+        ]).Validate().Should().BeTrue();
     }
 
     [Fact]

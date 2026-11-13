@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\Contracts\SGP.Solvers.Contracts.csproj"/>
+        <ProjectReference Include="..\Common\SGP.Solvers.Common.csproj"/>
+        <PackageReference Include="Gurobi.Optimizer" Version="13.0.3"/>
     </ItemGroup>
 
 </Project>

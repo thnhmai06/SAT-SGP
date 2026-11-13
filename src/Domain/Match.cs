@@ -15,10 +15,11 @@ public sealed class Match : IEquatable<Match>
     ///     <paramref name="rounds" /> is <see langword="null" /> or contains
     ///     <see langword="null" />.
     /// </exception>
-    /// <exception cref="ArgumentException">
-    ///     <paramref name="rounds" /> is empty, the rounds do not all have the same players, the groups differ in size,
-    ///     or two players meet more than once.
-    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="rounds" /> is empty.</exception>
+    /// <remarks>
+    ///     The rules of the problem are not checked here, so a schedule that breaks them, for example the best one an
+    ///     optimizer found in time, can still be held. Use <see cref="Validate" /> to check them.
+    /// </remarks>
     public Match(IEnumerable<Round> rounds)
     {
         ArgumentNullException.ThrowIfNull(rounds);
@@ -31,33 +32,39 @@ public sealed class Match : IEquatable<Match>
         if (copy.IsEmpty)
             throw new ArgumentException("Match cannot be empty.", nameof(rounds));
 
+        Rounds = copy;
+    }
+
+    /// <summary>The rounds of the match in play order.</summary>
+    public IReadOnlyList<Round> Rounds { get; }
+
+    /// <summary>
+    ///     Checks the rules of the problem: every round has the same players, every group has the same size, and no pair
+    ///     of players meets more than once.
+    /// </summary>
+    public bool Validate()
+    {
         // The first round sets the players and the group size every other round must follow.
-        var players = copy[0].Groups.SelectMany(group => group.Players).ToHashSet();
-        var groupSize = copy[0].Groups.First().Players.Count;
+        var players = Rounds[0].Groups.SelectMany(group => group.Players).ToHashSet();
+        var groupSize = Rounds[0].Groups.First().Players.Count;
         var pairings = new HashSet<(Guid, Guid)>();
 
-        foreach (var round in copy)
+        foreach (var round in Rounds)
         {
-            if (round.Groups.Any(group => group.Players.Count != groupSize))
-                throw new ArgumentException("All groups in a match must have the same number of players.",
-                    nameof(rounds));
-
-            if (!players.SetEquals(round.Groups.SelectMany(group => group.Players)))
-                throw new ArgumentException("All rounds must contain the same players.", nameof(rounds));
+            if (round.Groups.Any(group => group.Players.Count != groupSize) ||
+                !players.SetEquals(round.Groups.SelectMany(group => group.Players)))
+                return false;
 
             foreach (var ids in round.Groups.Select(group =>
                          group.Players.Select(player => player.Id).Order().ToArray()))
                 for (var i = 0; i < ids.Length; i++)
                 for (var j = i + 1; j < ids.Length; j++)
                     if (!pairings.Add((ids[i], ids[j])))
-                        throw new ArgumentException("Two players cannot meet more than once.", nameof(rounds));
+                        return false;
         }
 
-        Rounds = copy;
+        return true;
     }
-
-    /// <summary>The rounds of the match in play order.</summary>
-    public IReadOnlyList<Round> Rounds { get; }
 
     /// <summary>Checks whether another match has the same rounds in the same order.</summary>
     public bool Equals(Match? other)
