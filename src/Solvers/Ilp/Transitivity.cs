@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace SGP.Solvers.Ilp;
 
 /// <summary>A chain of three players in which the first pair and the second pair share a group but the ends do not.</summary>

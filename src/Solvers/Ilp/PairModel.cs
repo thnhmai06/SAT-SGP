@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using Gurobi;
 using SGP.Domain;
 using SGP.Solvers.Common;
@@ -11,18 +7,25 @@ namespace SGP.Solvers.Ilp;
 
 /// <summary>
 ///     The pair model: <c>y[week][i, j]</c> is 1 when two players share a group. Players who met in week 0 have no
-///     variable, so the pair counts as never together. Repeated meetings are allowed and minimized, so a solution of cost 0
+///     variable, so the pair counts as never together. Repeated meetings are allowed and minimized, so a solution of cost
+///     0
 ///     is a valid schedule.
 /// </summary>
 internal sealed class PairModel : ISolverModel
 {
-    private const int EagerLimit = 200_000;
+    /// <summary>The default number of transitivity constraints up to which all of them are added before solving.</summary>
+    internal const int DefaultEagerLimit = 200_000;
+
     private readonly GRBEnv _env;
     private readonly Layout _layout;
     private readonly GRBModel _model;
     private readonly GRBVar?[][,] _together;
 
-    public PairModel(Instance instance, int threads)
+    /// <param name="instance">The instance to solve.</param>
+    /// <param name="threads">The number of threads Gurobi may use.</param>
+    /// <param name="eagerLimit">Up to this many transitivity constraints are added before solving; beyond it they are lazy.</param>
+    /// <param name="orderWeeks">Whether to order the weeks (symmetry rule 5), or <see langword="null" /> to follow the layout.</param>
+    public PairModel(Instance instance, int threads, int eagerLimit = DefaultEagerLimit, bool? orderWeeks = null)
     {
         _layout = new Layout(instance);
         _env = new GRBEnv(true);
@@ -30,6 +33,22 @@ internal sealed class PairModel : ISolverModel
         _env.Start();
         _model = new GRBModel(_env);
         _model.Parameters.Threads = threads;
+        // TEMPORARY, for measuring: ILP_TUNE="Name=value,..." sets Gurobi parameters (any name Gurobi knows, such as
+        // MIPFocus, Symmetry, Cuts, Presolve, Heuristics) or the model switches Rule5=0|1 and Eager=<limit>.
+        if (Environment.GetEnvironmentVariable("ILP_TUNE") is { Length: > 0 } tune)
+            foreach (var pair in tune.Split(',').Select(item => item.Split('=')))
+                switch (pair[0])
+                {
+                    case "Rule5":
+                        orderWeeks = pair[1] == "1";
+                        break;
+                    case "Eager":
+                        eagerLimit = int.Parse(pair[1]);
+                        break;
+                    default:
+                        _model.Set(pair[0], pair[1]);
+                        break;
+                }
 
         var players = _layout.Players;
         _together = new GRBVar?[_layout.Weeks][,];
@@ -49,10 +68,15 @@ internal sealed class PairModel : ISolverModel
         AddMeetings();
         FixAnchors();
 
+        if (orderWeeks ?? _layout.OrderWeeks)
+            OrderWeeks();
+
         var triples = 3L * players * (players - 1) * (players - 2) / 6 * (_layout.Weeks - 1);
 
-        if (triples <= EagerLimit)
+        if (triples <= eagerLimit)
+        {
             AddAllTransitivity();
+        }
         else
         {
             // Gurobi needs this set before a callback adds lazy constraints.
@@ -75,11 +99,9 @@ internal sealed class PairModel : ISolverModel
             case GRB.Status.OPTIMAL:
                 return _model.ObjVal < 0.5
                     ? new SolveOutcome(SolveStatus.Satisfied, Decode()!)
-                    : new SolveOutcome(SolveStatus.Unsatisfied);
+                    : WithBest(SolveStatus.Unsatisfied);
             default:
-                return _model.SolCount > 0 && Decode() is { } match
-                    ? new SolveOutcome(SolveStatus.Unknown, match)
-                    : new SolveOutcome(SolveStatus.Unknown);
+                return WithBest(SolveStatus.Unknown);
         }
     }
 
@@ -87,6 +109,14 @@ internal sealed class PairModel : ISolverModel
     {
         _model.Dispose();
         _env.Dispose();
+    }
+
+    // The schedule with the fewest repeated meetings found so far, if any.
+    private SolveOutcome WithBest(SolveStatus status)
+    {
+        return _model.SolCount > 0 && Decode() is { } match
+            ? new SolveOutcome(status, match)
+            : new SolveOutcome(status);
     }
 
     private void AddDegrees()
@@ -126,7 +156,7 @@ internal sealed class PairModel : ISolverModel
             if (later < 2)
                 continue;
 
-            var extra = _model.AddVar(0, GRB.INFINITY, 1, GRB.CONTINUOUS, "");
+            var extra = _model.AddVar(0, GRB.INFINITY, 1, GRB.INTEGER, "");
             _model.AddConstr(total <= 1 + extra, "");
         }
     }
@@ -151,6 +181,25 @@ internal sealed class PairModel : ISolverModel
         for (var a = 1; a < anchors.Count; a++)
         for (var b = a + 1; b < anchors.Count; b++)
             _together[1][anchors[a], anchors[b]]!.LB = 1;
+    }
+
+    // Symmetry rule 5: the smallest mate of player 0 never decreases from one week to the next. Equal values are allowed,
+    // so a schedule with repeated meetings is kept too.
+    private void OrderWeeks()
+    {
+        var first = _layout.GroupSize;
+
+        for (var week = 1; week < _layout.Weeks - 1; week++)
+        for (var j = first; j < _layout.Players; j++)
+        {
+            var earlier = new GRBLinExpr();
+
+            for (var mate = first; mate <= j; mate++)
+                if (_together[week][0, mate] is { } y)
+                    earlier += y;
+
+            _model.AddConstr(_together[week + 1][0, j]! <= earlier, "");
+        }
     }
 
     private void AddAllTransitivity()

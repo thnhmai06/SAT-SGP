@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace SGP.Solvers.Ilp;
 
 /// <summary>Turns "who shares a group with whom" into group numbers.</summary>

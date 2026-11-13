@@ -20,7 +20,10 @@ namespace SGP.Evaluation.Benchmark;
 /// <param name="PeakRssMaxProcMb">The highest resident memory reached by any single process of the tree.</param>
 /// <param name="ExitCode">The exit code of the process, or -1 when it was killed.</param>
 /// <param name="Detail">A short explanation when the status is not Satisfied or Unsatisfied.</param>
-/// <param name="Rounds">The schedule of a satisfied run: per round, per group, the player ids. Not saved to CSV.</param>
+/// <param name="Rounds">
+///     The schedule of the run, if it gave one: per round, per group, the player ids. It is valid when
+///     the run is satisfied and the best one found otherwise. Not saved to CSV.
+/// </param>
 public sealed record RunRecord(
     string Solver,
     Instance Instance,

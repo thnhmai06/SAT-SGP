@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using System.Text;
 using SGP.Solvers.Common;
 
@@ -20,6 +18,9 @@ public static class CpoWriter
     /// <summary>Writes the model of an instance with at least two weeks.</summary>
     public static string Write(Layout layout)
     {
+        if (Environment.GetEnvironmentVariable("SGP_REPR") == "pair")
+            return WritePair(layout);
+
         var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
         var text = new StringBuilder();
 
@@ -36,10 +37,12 @@ public static class CpoWriter
 
         for (var t = 1; t < w; t++)
         {
-            text.AppendLine($"distribute([{counts}],[{values}],[{string.Join(',', Enumerable.Range(0, n).Select(j => Name(j, t)))}]);");
+            text.AppendLine(
+                $"distribute([{counts}],[{values}],[{string.Join(',', Enumerable.Range(0, n).Select(j => Name(j, t)))}]);");
 
             for (var group = 0; group < g; group++)
-                text.AppendLine($"allDiff([{string.Join(',', Enumerable.Range(group * p, p).Select(j => Name(j, t)))}]);");
+                text.AppendLine(
+                    $"allDiff([{string.Join(',', Enumerable.Range(group * p, p).Select(j => Name(j, t)))}]);");
 
             if (g > p)
                 FreeGroups(text, layout, t);
@@ -55,7 +58,14 @@ public static class CpoWriter
             text.AppendLine($"sum([{same}]) {(layout.Spare == 0 ? "==" : "<=")} 1;");
         }
 
-        OrderWeeks(text, layout);
+        var o = Environment.GetEnvironmentVariable("SGP_ORDER");
+        if (o == "1" || (o != "0" && layout.OrderWeeks))
+            OrderWeeks(text, layout);
+
+        if (Environment.GetEnvironmentVariable("SGP_MEET") == "1")
+            Meet(text, layout);
+
+        Search(text, layout);
 
         return text.ToString();
     }
@@ -85,7 +95,7 @@ public static class CpoWriter
         for (var j = layout.PinnedPlayers; j < layout.Players; j++)
         {
             var bound = before is null ? $"{layout.GroupSize}" : $"{before}+1";
-            text.AppendLine($"{CpoWriter.Name(j, week)} <= {bound};");
+            text.AppendLine($"{Name(j, week)} <= {bound};");
 
             if (j == layout.Players - 1)
                 break;
@@ -111,5 +121,111 @@ public static class CpoWriter
                 ? $"{Name(j, t + 1)} != 0;"
                 : $"({Name(j, t + 1)}==0) <= ({string.Join("||", smaller)});");
         }
+    }
+
+    private static void Meet(StringBuilder text, Layout layout)
+    {
+        var (n, p, w) = (layout.Players, layout.GroupSize, layout.Weeks);
+
+        for (var t = 1; t < w; t++)
+        for (var i = 0; i < n; i++)
+        {
+            var row = new List<string>();
+
+            for (var j = 0; j < n; j++)
+            {
+                if (i == j)
+                    continue;
+
+                var (a, b) = (Math.Min(i, j), Math.Max(i, j));
+                var q = $"Q{a}_{b}_{t}";
+
+                if (i < j)
+                    text.AppendLine($"{q} = intVar(0..1);\n{q} == ({Name(a, t)}=={Name(b, t)});");
+
+                row.Add(q);
+            }
+
+            text.AppendLine($"sum([{string.Join(',', row)}]) == {p - 1};");
+        }
+    }
+
+    private static void Search(StringBuilder text, Layout layout)
+    {
+        var mode = Environment.GetEnvironmentVariable("SGP_SEARCH") ?? "default";
+
+        if (mode == "default")
+            return;
+
+        var (low, high) = mode switch
+        {
+            "free1" => ("domainSize()", "valueImpact()"),
+            "free2" => ("domainSize()", "valueSuccessRate()"),
+            "free3" => ("varImpact()", "valueImpact()"),
+            _ => ("domainSize()", "value()")
+        };
+        text.AppendLine("search {");
+
+        for (var t = 1; t < layout.Weeks; t++)
+        {
+            var vars = string.Join(',',
+                Enumerable.Range(layout.PinnedPlayers, layout.Players - layout.PinnedPlayers).Select(j => Name(j, t)));
+            text.AppendLine($"searchPhase([{vars}], selectSmallest({low}), selectSmallest({high}));");
+        }
+
+        text.AppendLine("}");
+    }
+
+    private static string WritePair(Layout layout)
+    {
+        var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
+        var text = new StringBuilder();
+        var codes = new List<string>();
+
+        for (var a = 0; a < n; a++)
+        for (var b = a + 1; b < n; b++)
+            if (layout.MetInFirstWeek(a, b))
+                codes.Add($"{a * n + b}");
+
+        string Y(int t, int k, int q)
+        {
+            return $"Y{t}_{k}_{q}";
+        }
+
+        for (var t = 1; t < w; t++)
+        {
+            var all = new List<string>();
+
+            for (var k = 0; k < g; k++)
+            for (var q = 0; q < p; q++)
+            {
+                text.AppendLine($"{Y(t, k, q)} = intVar(0..{n - 1});");
+                all.Add(Y(t, k, q));
+
+                if (q > 0)
+                    text.AppendLine($"{Y(t, k, q - 1)} < {Y(t, k, q)};");
+
+                for (var r = 0; r < q; r++)
+                    codes.Add($"{n}*{Y(t, k, r)}+{Y(t, k, q)}");
+            }
+
+            for (var k = 1; k < g; k++)
+                text.AppendLine($"{Y(t, k - 1, 0)} < {Y(t, k, 0)};");
+
+            text.AppendLine($"allDiff([{string.Join(',', all)}]);");
+        }
+
+        if (g >= p)
+            for (var q = 0; q < p; q++)
+                text.AppendLine($"{Y(1, 0, q)} == {q * p};");
+
+        var o = Environment.GetEnvironmentVariable("SGP_ORDER");
+        if (o == "1" || (o != "0" && layout.OrderWeeks))
+            for (var t = 1; t < w - 1; t++)
+                text.AppendLine($"{Y(t, 0, 1)} < {Y(t + 1, 0, 1)};");
+
+        text.AppendLine($"allDiff([{string.Join(',', codes)}]);");
+
+        return text.ToString();
     }
 }

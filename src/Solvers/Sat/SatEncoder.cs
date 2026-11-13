@@ -1,17 +1,20 @@
-using System.Linq;
 using SGP.Solvers.Common;
 
 namespace SGP.Solvers.Sat;
 
 /// <summary>
 ///     Turns a layout into a formula. Week 0 is fixed, so only weeks 1 and later have variables: <c>G[i,k,t]</c> (player
-///     <c>i</c> is in group <c>k</c>) and <c>M[i,j,t]</c> (players <c>i</c> and <c>j</c> share a group), the latter only for
+///     <c>i</c> is in group <c>k</c>) and <c>M[i,j,t]</c> (players <c>i</c> and <c>j</c> share a group), the latter only
+///     for
 ///     pairs that did not share a group in week 0.
 /// </summary>
 internal static class SatEncoder
 {
-    /// <summary>Encodes the layout. Symmetry is broken by fixing week 0, group labels, the first group of week 1, and free group order.</summary>
-    public static Encoded Encode(Layout layout)
+    /// <summary>
+    ///     Encodes the layout. Symmetry is broken by fixing week 0, group labels, the first group of week 1, and free group
+    ///     order, and also by ordering the weeks when <paramref name="orderWeeks" /> is set.
+    /// </summary>
+    public static Encoded Encode(Layout layout, bool orderWeeks, bool handRules = true)
     {
         var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
         var cnf = new Cnf();
@@ -42,7 +45,9 @@ internal static class SatEncoder
         }
 
         EncodeMeetings(cnf, layout, meet);
-        BreakSymmetry(cnf, layout, group);
+        // TEMPORARY, for measuring BreakID: handRules false leaves only the fixed first week.
+        if (handRules)
+            BreakSymmetry(cnf, layout, group, orderWeeks);
 
         return new Encoded(cnf, group);
     }
@@ -106,7 +111,7 @@ internal static class SatEncoder
         }
     }
 
-    private static void BreakSymmetry(Cnf cnf, Layout layout, int[,,] group)
+    private static void BreakSymmetry(Cnf cnf, Layout layout, int[,,] group, bool orderWeeks)
     {
         var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
 
@@ -134,5 +139,14 @@ internal static class SatEncoder
 
         for (var j = 0; j < n; j++)
             cnf.Add([anchors.Contains(j) ? group[1, j, 0] : -group[1, j, 0]]);
+
+        if (!orderWeeks)
+            return;
+
+        // Rule 5: the smallest new partner of player 0 (from p on) grows with the week, so a partner j in week t + 1
+        // needs a smaller one in week t.
+        for (var t = 1; t + 1 < w; t++)
+        for (var j = p; j < n; j++)
+            cnf.Add([-group[t + 1, j, 0], .. Enumerable.Range(p, j - p).Select(s => group[t, s, 0])]);
     }
 }

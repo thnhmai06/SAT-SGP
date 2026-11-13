@@ -1,10 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-
 namespace SGP.Solvers.Sat;
 
-/// <summary>A formula in conjunctive normal form. Variables are numbered from 1 and a negative literal is a negated variable.</summary>
+/// <summary>
+///     A formula in conjunctive normal form. Variables are numbered from 1 and a negative literal is a negated
+///     variable.
+/// </summary>
 internal sealed class Cnf
 {
     private readonly List<int> _literals = [];
@@ -14,6 +13,9 @@ internal sealed class Cnf
 
     /// <summary>The number of clauses added.</summary>
     public int Clauses { get; private set; }
+
+    /// <summary>Whether an empty clause was added, which makes the formula unsatisfiable by inspection.</summary>
+    public bool Contradictory { get; private set; }
 
     /// <summary>Hands out a new variable.</summary>
     public int NewVariable()
@@ -29,6 +31,7 @@ internal sealed class Cnf
 
         _literals.Add(0);
         Clauses++;
+        Contradictory |= clause.IsEmpty;
     }
 
     /// <summary>Writes the formula in DIMACS format.</summary>

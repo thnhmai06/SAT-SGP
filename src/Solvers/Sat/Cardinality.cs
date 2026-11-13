@@ -1,5 +1,3 @@
-using System;
-
 namespace SGP.Solvers.Sat;
 
 /// <summary>Counting constraints over literals, encoded as clauses.</summary>
@@ -23,20 +21,102 @@ internal static class Cardinality
         }
 
         if (k == 0)
-        {
             foreach (var literal in literals)
                 cnf.Add([-literal]);
-        }
         else if (k == 1 && count <= PairwiseLimit)
-        {
             for (var a = 0; a < count; a++)
             for (var b = a + 1; b < count; b++)
                 cnf.Add([-literals[a], -literals[b]]);
-        }
         else
+            switch (Environment.GetEnvironmentVariable("SGP_SAT_COUNTER"))
+            {
+                case "tot":
+                    cnf.Add([-Totalizer(cnf, literals, k + 1)[k]]);
+                    break;
+                case "net":
+                    var padded = new int[1 << (int)Math.Ceiling(Math.Log2(count))];
+                    literals.CopyTo(padded);
+                    cnf.Add([-Sort(cnf, padded)[k]]);
+                    break;
+                default:
+                    Sequential(cnf, literals, k);
+                    break;
+            }
+    }
+
+    // Totalizer: unary count of x capped at cap, one direction (inputs force outputs).
+    private static int[] Totalizer(Cnf cnf, ReadOnlySpan<int> x, int cap)
+    {
+        if (x.Length == 1)
+            return [x[0]];
+
+        var a = Totalizer(cnf, x[..(x.Length / 2)], cap);
+        var b = Totalizer(cnf, x[(x.Length / 2)..], cap);
+        var r = new int[Math.Min(x.Length, cap)];
+
+        for (var i = 0; i < r.Length; i++)
+            r[i] = cnf.NewVariable();
+
+        for (var i = 0; i <= a.Length; i++)
+        for (var j = 0; j <= b.Length; j++)
         {
-            Sequential(cnf, literals, k);
+            if (i + j == 0)
+                continue;
+
+            var clause = new List<int>();
+
+            if (i > 0) clause.Add(-a[i - 1]);
+            if (j > 0) clause.Add(-b[j - 1]);
+            clause.Add(r[Math.Min(i + j, cap) - 1]);
+            cnf.Add(clause.ToArray());
         }
+
+        return r;
+    }
+
+    // Batcher odd-even merge sort, true first, one direction; literal 0 is false.
+    private static int[] Sort(Cnf cnf, int[] x)
+    {
+        if (x.Length == 1)
+            return x;
+
+        return Merge(cnf, Sort(cnf, x[..(x.Length / 2)]), Sort(cnf, x[(x.Length / 2)..]));
+    }
+
+    private static int[] Merge(Cnf cnf, int[] a, int[] b)
+    {
+        var m = a.Length;
+
+        if (m == 1)
+        {
+            var (hi, lo) = Compare(cnf, a[0], b[0]);
+
+            return [hi, lo];
+        }
+
+        var v = Merge(cnf, [.. a.Where((_, i) => i % 2 == 0)], [.. b.Where((_, i) => i % 2 == 0)]);
+        var w = Merge(cnf, [.. a.Where((_, i) => i % 2 == 1)], [.. b.Where((_, i) => i % 2 == 1)]);
+        var c = new int[2 * m];
+        c[0] = v[0];
+        c[2 * m - 1] = w[m - 1];
+
+        for (var i = 0; i < m - 1; i++)
+            (c[2 * i + 1], c[2 * i + 2]) = Compare(cnf, v[i + 1], w[i]);
+
+        return c;
+    }
+
+    private static (int Hi, int Lo) Compare(Cnf cnf, int a, int b)
+    {
+        if (a == 0 || b == 0)
+            return (a + b, 0);
+
+        int hi = cnf.NewVariable(), lo = cnf.NewVariable();
+        cnf.Add([-a, hi]);
+        cnf.Add([-b, hi]);
+        cnf.Add([-a, -b, lo]);
+
+        return (hi, lo);
     }
 
     /// <summary>Requires at least <paramref name="k" /> of the literals to be true.</summary>

@@ -37,7 +37,9 @@ internal static class Execution
             foreach (var record in records.Where(r => r.Rounds is not null))
             {
                 output.WriteLine();
-                output.WriteLine($"{record.Solver} schedule:");
+                output.WriteLine(record.Status == RunStatus.Satisfied
+                    ? $"{record.Solver} schedule:"
+                    : $"{record.Solver} best schedule ({record.Detail}):");
 
                 foreach (var line in ScheduleText.Lines(record.Rounds!))
                     output.WriteLine(line);

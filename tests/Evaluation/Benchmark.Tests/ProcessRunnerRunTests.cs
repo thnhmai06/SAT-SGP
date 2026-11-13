@@ -17,6 +17,7 @@ public sealed class ProcessRunnerRunTests : IDisposable
                                     unsat) header UNSAT;;
                                     unknown) header UNKNOWN;;
                                     unknownwith) header UNKNOWN; echo "ROUND 0 1|2 3"; echo "ROUND 0 1|2 3";;
+                                    unsatwith) header UNSAT; echo "ROUND 0 1|2 3"; echo "ROUND 0 1|2 3";;
                                     garbage) echo hello;;
                                     fail) echo boom >&2; exit 3;;
                                     slowsat) sleep 2.5; header SAT; rounds;;
@@ -89,6 +90,17 @@ public sealed class ProcessRunnerRunTests : IDisposable
 
         record.Status.Should().Be(RunStatus.Timeout);
         record.Detail.Should().Contain("repeats 2 meetings");
+        record.Rounds.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void ReportedUnsatWithSchedule_UnsatKeepingTheBestSchedule()
+    {
+        var record = Run("unsatwith", 2);
+
+        record.Status.Should().Be(RunStatus.Unsatisfied);
+        record.Detail.Should().Contain("repeats 2 meetings");
+        record.Rounds.Should().HaveCount(2);
     }
 
     [Fact]

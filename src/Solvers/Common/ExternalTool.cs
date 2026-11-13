@@ -20,10 +20,12 @@ public static class ExternalTool
         var name = Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set ? set : fallback;
 
         if (Path.IsPathRooted(name))
-            return File.Exists(name) ? name : throw new InvalidOperationException($"{name} does not exist. Set {variable}.");
+            return File.Exists(name)
+                ? name
+                : throw new InvalidOperationException($"{name} does not exist. Set {variable}.");
 
         return (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':', StringSplitOptions.RemoveEmptyEntries)
-                   .Select(dir => Path.Combine(dir, name)).FirstOrDefault(File.Exists) ??
+               .Select(dir => Path.Combine(dir, name)).FirstOrDefault(File.Exists) ??
                throw new InvalidOperationException($"{name} is not on the PATH. Set {variable}.");
     }
 
@@ -42,7 +44,9 @@ public static class ExternalTool
         using var process = Process.Start(info)!;
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
-        var timedOut = !process.WaitForExit(timeLimit == Timeout.InfiniteTimeSpan ? -1 : (int)Math.Ceiling(timeLimit.TotalMilliseconds));
+        var timedOut = !process.WaitForExit(timeLimit == Timeout.InfiniteTimeSpan
+            ? -1
+            : (int)Math.Ceiling(timeLimit.TotalMilliseconds));
 
         if (timedOut)
             process.Kill(true);

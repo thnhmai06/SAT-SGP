@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using SGP.Solvers.Ilp;
 using Xunit;
 
 namespace SGP.Solvers.Ilp;

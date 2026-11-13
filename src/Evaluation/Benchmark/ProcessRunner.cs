@@ -73,7 +73,8 @@ public sealed class ProcessRunner(
             return Record(RunStatus.Timeout, "solver ran past the timeout", report);
 
         if (report.Status == SolveStatus.Unsatisfied)
-            return Record(RunStatus.Unsatisfied, "", report);
+            return Record(RunStatus.Unsatisfied,
+                report.Rounds.Count == 0 ? "" : $"best schedule repeats {Repeats(report.Rounds)} meetings", report);
 
         return SolutionValidator.Check(request.Instance, report.Rounds) is { } error
             ? Record(RunStatus.InvalidSolution, error, report)
@@ -85,7 +86,7 @@ public sealed class ProcessRunner(
                 request.Solver, request.Instance, request.Repetition, status,
                 rp?.PrepNanos / 1e9, rp?.SolveNanos / 1e9,
                 launch.Wall.TotalSeconds, launch.PeakRssTreeMb, launch.PeakRssMaxProcMb, launch.ExitCode, detail,
-                status == RunStatus.Satisfied ? rp?.Rounds : null);
+                rp?.Rounds is { Count: > 0 } rounds ? rounds : null);
         }
     }
 

@@ -32,6 +32,32 @@ public class IlpSolverSolveTests
         return model.Solve(limit);
     }
 
+    private static SolveOutcome Solve(Instance instance, int eagerLimit, bool? orderWeeks)
+    {
+        Assert.SkipUnless(Loads.Value, "Gurobi cannot be loaded here.");
+
+        using var model = new PairModel(instance, 1, eagerLimit, orderWeeks);
+
+        return model.Solve(TimeSpan.FromSeconds(60));
+    }
+
+    // The number of meetings beyond the first, summed over all pairs.
+    private static int Repeats(Match match)
+    {
+        return match.Rounds
+            .SelectMany(round => round.Groups)
+            .SelectMany(group =>
+            {
+                var ids = group.Players.Select(player => player.Id).Order().ToArray();
+
+                return from i in Enumerable.Range(0, ids.Length)
+                    from j in Enumerable.Range(i + 1, ids.Length - i - 1)
+                    select (ids[i], ids[j]);
+            })
+            .GroupBy(pair => pair)
+            .Sum(pair => pair.Count() - 1);
+    }
+
     [Theory]
     [InlineData(1, 2, 1)]
     [InlineData(2, 2, 3)]
@@ -61,17 +87,72 @@ public class IlpSolverSolveTests
     [InlineData(4, 3, 5)]
     public void NoSchedule_Unsatisfied(int groups, int size, int weeks)
     {
-        var outcome = Solve(new Instance(groups, size, weeks), TimeSpan.FromSeconds(60));
+        // Unordered weeks: with them 4-3-5 takes longer than the limit to prove.
+        var outcome = Solve(new Instance(groups, size, weeks), PairModel.DefaultEagerLimit, false);
 
         outcome.Status.Should().Be(SolveStatus.Unsatisfied);
-        outcome.Match.Should().BeNull();
+
+        // Past the counting bound the best schedule is kept, but it is never a valid one.
+        if (outcome.Match is not null)
+            outcome.Match.Validate().Should().BeFalse();
     }
 
     [Fact]
-    public void RepeatsNeeded_PenaltyAboveZeroIsUnsatisfied()
+    public void RepeatsNeeded_UnsatisfiedWithTheBestScheduleThatBreaksTheRules()
     {
         // 3-3-5 is past the counting bound, so every plan repeats a meeting.
-        Solve(new Instance(3, 3, 5), TimeSpan.FromSeconds(60)).Status.Should().Be(SolveStatus.Unsatisfied);
+        var outcome = Solve(new Instance(3, 3, 5), TimeSpan.FromSeconds(60));
+
+        outcome.Status.Should().Be(SolveStatus.Unsatisfied);
+        outcome.Match!.Validate().Should().BeFalse();
+        Repeats(outcome.Match).Should().Be(9);
+    }
+
+    [Theory]
+    [InlineData(2, 2, 3)]
+    [InlineData(3, 3, 4)]
+    [InlineData(4, 4, 5)]
+    public void LazyTransitivity_SameAnswerAsEager(int groups, int size, int weeks)
+    {
+        var instance = new Instance(groups, size, weeks);
+        var eager = Solve(instance, PairModel.DefaultEagerLimit, null);
+        var lazy = Solve(instance, 0, null);
+
+        lazy.Status.Should().Be(eager.Status);
+        lazy.Match!.Validate().Should().BeTrue();
+    }
+
+    [Fact]
+    public void LazyTransitivity_SameBestScheduleWhenRepeatsAreNeeded()
+    {
+        var instance = new Instance(3, 3, 5);
+        var lazy = Solve(instance, 0, null);
+
+        lazy.Status.Should().Be(SolveStatus.Unsatisfied);
+        Repeats(lazy.Match!).Should().Be(Repeats(Solve(instance, PairModel.DefaultEagerLimit, null).Match!));
+    }
+
+    [Theory]
+    [InlineData(2, 2, 3)]
+    [InlineData(3, 3, 4)]
+    [InlineData(4, 3, 4)]
+    [InlineData(4, 4, 5)]
+    public void OrderedWeeks_KeepASchedule(int groups, int size, int weeks)
+    {
+        var outcome = Solve(new Instance(groups, size, weeks), PairModel.DefaultEagerLimit, true);
+
+        outcome.Status.Should().Be(SolveStatus.Satisfied);
+        outcome.Match!.Validate().Should().BeTrue();
+    }
+
+    [Fact]
+    public void OrderedWeeks_KeepTheFewestRepeats()
+    {
+        var instance = new Instance(3, 3, 5);
+        var ordered = Solve(instance, PairModel.DefaultEagerLimit, true);
+        var free = Solve(instance, PairModel.DefaultEagerLimit, false);
+
+        Repeats(ordered.Match!).Should().Be(Repeats(free.Match!));
     }
 
     [Fact]

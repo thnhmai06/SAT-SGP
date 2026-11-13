@@ -4,10 +4,10 @@ namespace SGP.Solvers.Sat;
 internal sealed class ModelCounter
 {
     private readonly int[][] _clauses;
-    private readonly List<int>[] _watches;
-    private readonly sbyte[] _values;
-    private readonly List<int> _trail = [];
     private readonly bool _empty;
+    private readonly List<int> _trail = [];
+    private readonly sbyte[] _values;
+    private readonly List<int>[] _watches;
     private int _head;
 
     private ModelCounter(Cnf cnf)
@@ -42,9 +42,13 @@ internal sealed class ModelCounter
             var c = _clauses[i];
 
             if (c.Length == 0)
+            {
                 _empty = true;
+            }
             else if (c.Length == 1)
+            {
                 _empty |= !Enqueue(c[0]);
+            }
             else
             {
                 _watches[Code(c[0])].Add(i);

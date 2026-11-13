@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading;
 using SGP.Domain;
 using SGP.Solvers.Common;
 using SGP.Solvers.Contracts;
@@ -53,6 +49,10 @@ public sealed class CpSolver : ISolver
 
             if (!unlimited)
                 commands.Add($"set TimeLimit {seconds}");
+
+            foreach (var kv in (Environment.GetEnvironmentVariable("SGP_SET") ?? "").Split(';',
+                         StringSplitOptions.RemoveEmptyEntries))
+                commands.Add($"set {kv}");
 
             commands.AddRange("optimize", "display solution", "quit");
             // The tool's own limit does not cover reading the model, so it is killed a little later as a safety net.

@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
+        <InternalsVisibleTo Include="SGP.Solvers.Ilp.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\Common\SGP.Solvers.Common.csproj"/>
         <PackageReference Include="Gurobi.Optimizer" Version="13.0.3"/>
     </ItemGroup>

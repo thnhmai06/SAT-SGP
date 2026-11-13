@@ -38,6 +38,12 @@ public sealed class Match : IEquatable<Match>
     /// <summary>The rounds of the match in play order.</summary>
     public IReadOnlyList<Round> Rounds { get; }
 
+    /// <summary>Checks whether another match has the same rounds in the same order.</summary>
+    public bool Equals(Match? other)
+    {
+        return other is not null && Rounds.SequenceEqual(other.Rounds);
+    }
+
     /// <summary>
     ///     Checks the rules of the problem: every round has the same players, every group has the same size, and no pair
     ///     of players meets more than once.
@@ -64,12 +70,6 @@ public sealed class Match : IEquatable<Match>
         }
 
         return true;
-    }
-
-    /// <summary>Checks whether another match has the same rounds in the same order.</summary>
-    public bool Equals(Match? other)
-    {
-        return other is not null && Rounds.SequenceEqual(other.Rounds);
     }
 
     /// <inheritdoc />

@@ -12,7 +12,8 @@ public class ScheduleTests
         var layout = new Layout(new Instance(2, 2, 2));
 
         Schedule.Rounds(layout, [[0, 0, 1, 1], [0, 1, 0, 1]]).Should()
-            .BeEquivalentTo(new[] { new[] { new[] { 0, 1 }, new[] { 2, 3 } }, new[] { new[] { 0, 2 }, new[] { 1, 3 } } });
+            .BeEquivalentTo(
+                new[] { new[] { new[] { 0, 1 }, new[] { 2, 3 } }, new[] { new[] { 0, 2 }, new[] { 1, 3 } } });
     }
 
     [Fact]

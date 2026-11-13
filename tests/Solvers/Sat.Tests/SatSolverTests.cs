@@ -11,13 +11,14 @@ public class SatSolverTests
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
 
-    private static bool KissatMissing
+    private static bool ToolMissing
     {
         get
         {
             try
             {
                 ExternalTool.Find("SGP_KISSAT", "kissat");
+                ExternalTool.Find("SGP_DRAT_TRIM", "drat-trim");
 
                 return false;
             }
@@ -30,7 +31,7 @@ public class SatSolverTests
 
     private static WireReport Solve(int groups, int size, int weeks)
     {
-        Assert.SkipWhen(KissatMissing, "kissat is not installed");
+        Assert.SkipWhen(ToolMissing, "kissat or drat-trim is not installed");
 
         return Worker.Run(new SatSolver(), new Instance(groups, size, weeks), Limit, 1);
     }
@@ -71,7 +72,7 @@ public class SatSolverTests
     [Fact]
     public void Solve_HardInstanceWithTinyLimit_Unknown()
     {
-        Assert.SkipWhen(KissatMissing, "kissat is not installed");
+        Assert.SkipWhen(ToolMissing, "kissat or drat-trim is not installed");
         var solver = new SatSolver();
         solver.Initialize();
         using var model = solver.Build(new Instance(6, 6, 7), 1);
@@ -82,7 +83,7 @@ public class SatSolverTests
     [Fact]
     public void Solve_NoTimeLeft_UnknownWithoutRunning()
     {
-        Assert.SkipWhen(KissatMissing, "kissat is not installed");
+        Assert.SkipWhen(ToolMissing, "kissat or drat-trim is not installed");
         var solver = new SatSolver();
         solver.Initialize();
         using var model = solver.Build(new Instance(2, 2, 3), 1);

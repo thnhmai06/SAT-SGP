@@ -30,6 +30,12 @@ public static partial class CpoOutput
             seen++;
         }
 
+        foreach (Match line in Pair().Matches(output))
+        {
+            groupOf[int.Parse(line.Groups[1].Value)][int.Parse(line.Groups[4].Value)] = int.Parse(line.Groups[2].Value);
+            seen++;
+        }
+
         if (seen != layout.Players * (layout.Weeks - 1))
             return new SolveOutcome(SolveStatus.Unknown);
 
@@ -38,4 +44,7 @@ public static partial class CpoOutput
 
     [GeneratedRegex(@"^X(\d+)_(\d+) = intVar\((\d+)\);", RegexOptions.Multiline)]
     private static partial Regex Assignment();
+
+    [GeneratedRegex(@"^Y(\d+)_(\d+)_(\d+) = intVar\((\d+)\);", RegexOptions.Multiline)]
+    private static partial Regex Pair();
 }
