@@ -6,8 +6,7 @@ namespace SGP.Solvers.Sat;
 /// <summary>What Kissat concluded and, when it found a model, the value of every variable.</summary>
 /// <param name="Status">The conclusion.</param>
 /// <param name="Values">The truth value of variable <c>v</c> at index <c>v</c>, or empty without a model.</param>
-/// <param name="Formula">The file of the formula Kissat solved, which a proof refers to.</param>
-internal sealed record KissatResult(SolveStatus Status, bool[] Values, string Formula);
+internal sealed record KissatResult(SolveStatus Status, bool[] Values);
 
 /// <summary>Runs the Kissat program on a formula.</summary>
 internal static class Kissat
@@ -16,24 +15,11 @@ internal static class Kissat
     ///     Solves a formula, written to <paramref name="path" />, within a time limit. Kissat writes a DRAT proof to
     ///     <paramref name="proofPath" /> (overwritten), which only means something when the answer is unsatisfiable.
     /// </summary>
-    public static KissatResult Run(string program, Cnf cnf, string path, string proofPath, TimeSpan timeLimit,
-        string? breakId = null)
+    public static KissatResult Run(string program, Cnf cnf, string path, string proofPath, TimeSpan timeLimit)
     {
         using (var writer = new StreamWriter(path))
         {
             cnf.Write(writer);
-        }
-
-        // TEMPORARY, for measuring: SGP_SAT_DUMP keeps a copy of the formula.
-        if (Environment.GetEnvironmentVariable("SGP_SAT_DUMP") is { Length: > 0 } dump)
-            File.Copy(path, dump, true);
-
-        // TEMPORARY, for measuring: BreakID rewrites the formula first, and the proof is then about the rewritten one.
-        if (breakId is not null)
-        {
-            var broken = path + ".broken";
-            ExternalTool.Run(breakId, [path, broken], Timeout.InfiniteTimeSpan);
-            path = broken;
         }
 
         var seconds = timeLimit == Timeout.InfiniteTimeSpan ? 0 : (int)Math.Ceiling(timeLimit.TotalSeconds);
@@ -45,9 +31,9 @@ internal static class Kissat
 
         return result.ExitCode switch
         {
-            10 => new KissatResult(SolveStatus.Satisfied, Parse(result.Output), path),
-            20 => new KissatResult(SolveStatus.Unsatisfied, [], path),
-            _ => new KissatResult(SolveStatus.Unknown, [], path)
+            10 => new KissatResult(SolveStatus.Satisfied, Parse(result.Output)),
+            20 => new KissatResult(SolveStatus.Unsatisfied, []),
+            _ => new KissatResult(SolveStatus.Unknown, [])
         };
     }
 

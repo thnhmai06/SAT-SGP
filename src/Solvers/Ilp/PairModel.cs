@@ -24,8 +24,7 @@ internal sealed class PairModel : ISolverModel
     /// <param name="instance">The instance to solve.</param>
     /// <param name="threads">The number of threads Gurobi may use.</param>
     /// <param name="eagerLimit">Up to this many transitivity constraints are added before solving; beyond it they are lazy.</param>
-    /// <param name="orderWeeks">Whether to order the weeks (symmetry rule 5), or <see langword="null" /> to follow the layout.</param>
-    public PairModel(Instance instance, int threads, int eagerLimit = DefaultEagerLimit, bool? orderWeeks = null)
+    public PairModel(Instance instance, int threads, int eagerLimit = DefaultEagerLimit)
     {
         _layout = new Layout(instance);
         _env = new GRBEnv(true);
@@ -33,23 +32,8 @@ internal sealed class PairModel : ISolverModel
         _env.Start();
         _model = new GRBModel(_env);
         _model.Parameters.Threads = threads;
-        // TEMPORARY, for measuring: ILP_TUNE="Name=value,..." sets Gurobi parameters (any name Gurobi knows, such as
-        // MIPFocus, Symmetry, Cuts, Presolve, Heuristics) or the model switches Rule5=0|1 and Eager=<limit>.
-        if (Environment.GetEnvironmentVariable("ILP_TUNE") is { Length: > 0 } tune)
-            foreach (var pair in tune.Split(',').Select(item => item.Split('=')))
-                switch (pair[0])
-                {
-                    case "Rule5":
-                        orderWeeks = pair[1] == "1";
-                        break;
-                    case "Eager":
-                        eagerLimit = int.Parse(pair[1]);
-                        break;
-                    default:
-                        _model.Set(pair[0], pair[1]);
-                        break;
-                }
-
+        // Look for a schedule first instead of balancing it with a proof: this solved more instances than the default.
+        _model.Parameters.MIPFocus = 1;
         var players = _layout.Players;
         _together = new GRBVar?[_layout.Weeks][,];
 
@@ -67,9 +51,6 @@ internal sealed class PairModel : ISolverModel
         AddDegrees();
         AddMeetings();
         FixAnchors();
-
-        if (orderWeeks ?? _layout.OrderWeeks)
-            OrderWeeks();
 
         var triples = 3L * players * (players - 1) * (players - 2) / 6 * (_layout.Weeks - 1);
 
@@ -181,25 +162,6 @@ internal sealed class PairModel : ISolverModel
         for (var a = 1; a < anchors.Count; a++)
         for (var b = a + 1; b < anchors.Count; b++)
             _together[1][anchors[a], anchors[b]]!.LB = 1;
-    }
-
-    // Symmetry rule 5: the smallest mate of player 0 never decreases from one week to the next. Equal values are allowed,
-    // so a schedule with repeated meetings is kept too.
-    private void OrderWeeks()
-    {
-        var first = _layout.GroupSize;
-
-        for (var week = 1; week < _layout.Weeks - 1; week++)
-        for (var j = first; j < _layout.Players; j++)
-        {
-            var earlier = new GRBLinExpr();
-
-            for (var mate = first; mate <= j; mate++)
-                if (_together[week][0, mate] is { } y)
-                    earlier += y;
-
-            _model.AddConstr(_together[week + 1][0, j]! <= earlier, "");
-        }
     }
 
     private void AddAllTransitivity()

@@ -14,7 +14,7 @@ internal static class SatEncoder
     ///     Encodes the layout. Symmetry is broken by fixing week 0, group labels, the first group of week 1, and free group
     ///     order, and also by ordering the weeks when <paramref name="orderWeeks" /> is set.
     /// </summary>
-    public static Encoded Encode(Layout layout, bool orderWeeks, bool handRules = true)
+    public static Encoded Encode(Layout layout, bool orderWeeks)
     {
         var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
         var cnf = new Cnf();
@@ -45,9 +45,7 @@ internal static class SatEncoder
         }
 
         EncodeMeetings(cnf, layout, meet);
-        // TEMPORARY, for measuring BreakID: handRules false leaves only the fixed first week.
-        if (handRules)
-            BreakSymmetry(cnf, layout, group, orderWeeks);
+        BreakSymmetry(cnf, layout, group, orderWeeks);
 
         return new Encoded(cnf, group);
     }

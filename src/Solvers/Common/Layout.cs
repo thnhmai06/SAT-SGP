@@ -8,12 +8,6 @@ namespace SGP.Solvers.Common;
 /// </summary>
 public readonly record struct Layout
 {
-    /// <summary>
-    ///     The largest <see cref="Spare" /> for which a model also orders the weeks (symmetry rule 5). Ordering the weeks
-    ///     helps prove that a tight instance has no schedule, but can hide schedules from a search on a loose one.
-    /// </summary>
-    public const int OrderWeeksUpToSpare = 1;
-
     /// <summary>Reads the numbers of an instance.</summary>
     public Layout(Instance instance)
     {
@@ -40,9 +34,6 @@ public readonly record struct Layout
     ///     is negative when the weeks exceed the counting bound.
     /// </summary>
     public int Spare => Players - 1 - Weeks * (GroupSize - 1);
-
-    /// <summary>Checks whether a model should order the weeks.</summary>
-    public bool OrderWeeks => Spare <= OrderWeeksUpToSpare;
 
     /// <summary>
     ///     The players who make up the first group of week 1: the first player of each of the first <c>GroupSize</c> groups

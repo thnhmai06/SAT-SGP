@@ -32,11 +32,11 @@ public class IlpSolverSolveTests
         return model.Solve(limit);
     }
 
-    private static SolveOutcome Solve(Instance instance, int eagerLimit, bool? orderWeeks)
+    private static SolveOutcome Solve(Instance instance, int eagerLimit)
     {
         Assert.SkipUnless(Loads.Value, "Gurobi cannot be loaded here.");
 
-        using var model = new PairModel(instance, 1, eagerLimit, orderWeeks);
+        using var model = new PairModel(instance, 1, eagerLimit);
 
         return model.Solve(TimeSpan.FromSeconds(60));
     }
@@ -87,8 +87,7 @@ public class IlpSolverSolveTests
     [InlineData(4, 3, 5)]
     public void NoSchedule_Unsatisfied(int groups, int size, int weeks)
     {
-        // Unordered weeks: with them 4-3-5 takes longer than the limit to prove.
-        var outcome = Solve(new Instance(groups, size, weeks), PairModel.DefaultEagerLimit, false);
+        var outcome = Solve(new Instance(groups, size, weeks), PairModel.DefaultEagerLimit);
 
         outcome.Status.Should().Be(SolveStatus.Unsatisfied);
 
@@ -115,8 +114,8 @@ public class IlpSolverSolveTests
     public void LazyTransitivity_SameAnswerAsEager(int groups, int size, int weeks)
     {
         var instance = new Instance(groups, size, weeks);
-        var eager = Solve(instance, PairModel.DefaultEagerLimit, null);
-        var lazy = Solve(instance, 0, null);
+        var eager = Solve(instance, PairModel.DefaultEagerLimit);
+        var lazy = Solve(instance, 0);
 
         lazy.Status.Should().Be(eager.Status);
         lazy.Match!.Validate().Should().BeTrue();
@@ -126,33 +125,10 @@ public class IlpSolverSolveTests
     public void LazyTransitivity_SameBestScheduleWhenRepeatsAreNeeded()
     {
         var instance = new Instance(3, 3, 5);
-        var lazy = Solve(instance, 0, null);
+        var lazy = Solve(instance, 0);
 
         lazy.Status.Should().Be(SolveStatus.Unsatisfied);
-        Repeats(lazy.Match!).Should().Be(Repeats(Solve(instance, PairModel.DefaultEagerLimit, null).Match!));
-    }
-
-    [Theory]
-    [InlineData(2, 2, 3)]
-    [InlineData(3, 3, 4)]
-    [InlineData(4, 3, 4)]
-    [InlineData(4, 4, 5)]
-    public void OrderedWeeks_KeepASchedule(int groups, int size, int weeks)
-    {
-        var outcome = Solve(new Instance(groups, size, weeks), PairModel.DefaultEagerLimit, true);
-
-        outcome.Status.Should().Be(SolveStatus.Satisfied);
-        outcome.Match!.Validate().Should().BeTrue();
-    }
-
-    [Fact]
-    public void OrderedWeeks_KeepTheFewestRepeats()
-    {
-        var instance = new Instance(3, 3, 5);
-        var ordered = Solve(instance, PairModel.DefaultEagerLimit, true);
-        var free = Solve(instance, PairModel.DefaultEagerLimit, false);
-
-        Repeats(ordered.Match!).Should().Be(Repeats(free.Match!));
+        Repeats(lazy.Match!).Should().Be(Repeats(Solve(instance, PairModel.DefaultEagerLimit).Match!));
     }
 
     [Fact]

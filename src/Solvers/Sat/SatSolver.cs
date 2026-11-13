@@ -11,7 +11,6 @@ namespace SGP.Solvers.Sat;
 /// </summary>
 public sealed class SatSolver : ISolver
 {
-    private string? _breakId;
     private string _drat = "";
     private string _program = "";
 
@@ -23,10 +22,6 @@ public sealed class SatSolver : ISolver
     {
         _program = ExternalTool.Find("SGP_KISSAT", "kissat");
         _drat = ExternalTool.Find("SGP_DRAT_TRIM", "drat-trim");
-        // TEMPORARY, for measuring: SGP_SAT_SYM=breakid replaces the hand-written rules with BreakID.
-        _breakId = Environment.GetEnvironmentVariable("SGP_SAT_SYM") == "breakid"
-            ? ExternalTool.Find("SGP_BREAKID", "breakid")
-            : null;
     }
 
     /// <inheritdoc />
@@ -34,14 +29,10 @@ public sealed class SatSolver : ISolver
     {
         var layout = new Layout(instance);
 
-        return new Model(_program, _drat, layout,
-            SatEncoder.Encode(layout,
-                Environment.GetEnvironmentVariable("SGP_SAT_RULE5") is { } e ? e == "1" : layout.OrderWeeks,
-                _breakId is null), _breakId);
+        return new Model(_program, _drat, layout, SatEncoder.Encode(layout, orderWeeks: true));
     }
 
-    private sealed class Model(string program, string drat, Layout layout, Encoded encoded, string? breakId)
-        : ISolverModel
+    private sealed class Model(string program, string drat, Layout layout, Encoded encoded) : ISolverModel
     {
         private readonly string _path = Path.GetTempFileName();
         private readonly string _proof = Path.GetTempFileName();
@@ -56,7 +47,7 @@ public sealed class SatSolver : ISolver
                 return new SolveOutcome(SolveStatus.Unsatisfied);
 
             var clock = Stopwatch.StartNew();
-            var result = Kissat.Run(program, encoded.Cnf, _path, _proof, timeLimit, breakId);
+            var result = Kissat.Run(program, encoded.Cnf, _path, _proof, timeLimit);
 
             if (result.Status == SolveStatus.Satisfied)
                 return new SolveOutcome(SolveStatus.Satisfied, Decode(result.Values));
@@ -68,7 +59,7 @@ public sealed class SatSolver : ISolver
             var left = timeLimit == Timeout.InfiniteTimeSpan ? timeLimit : timeLimit - clock.Elapsed;
 
             var verified = (left > TimeSpan.Zero || left == Timeout.InfiniteTimeSpan) &&
-                           Drat.Verify(drat, result.Formula, _proof, left);
+                           Drat.Verify(drat, _path, _proof, left);
 
             return verified
                 ? new SolveOutcome(SolveStatus.Unsatisfied)
@@ -78,7 +69,6 @@ public sealed class SatSolver : ISolver
         public void Dispose()
         {
             File.Delete(_path);
-            File.Delete(_path + ".broken");
             File.Delete(_proof);
         }
 

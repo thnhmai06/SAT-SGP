@@ -18,6 +18,8 @@ solver chỉ có một cấu hình. Các chi tiết còn có thể chọn khác 
 chiến lược search, tham số Gurobi) đều được chốt bằng thử nghiệm, và lý do nằm ngay ở mục của solver đó. Kết quả so sánh
 ba solver nằm ở mục 6.
 
+Trên bộ 10 instance dùng để chọn cấu hình (giới hạn 40 giây), CP giải được 9, SAT giải được 7 và ILP giải được 5. Mỗi hướng giữ một thế mạnh riêng: CP tìm lịch nhanh nhất, SAT là hướng duy nhất chứng minh được 5-4-6 vô nghiệm và kết luận vô nghiệm của nó luôn kèm proof đã kiểm chứng, còn ILP chậm hơn nhiều nhưng trả được lịch gần hợp lệ khi hết giờ.
+
 ## 1. Bài toán
 
 Có n = g × p người chơi golf. Mỗi tuần họ chia thành g nhóm, mỗi nhóm p người. Hai người đã chung nhóm một lần thì không
@@ -153,10 +155,10 @@ Mọi so sánh dùng cùng giới hạn thời gian, cùng số luồng (một l
 chạy thử không được gộp với số đo chính thức. Phiên bản công cụ được ghi lại cùng kết quả: Kissat 4.0.4, drat-trim ở
 commit `2e3b2dc`, IBM CP Optimizer 22.2, Gurobi 13.0.3. Các chỉ số và cách tính của chúng nằm ở [metric.md](metric.md).
 
-Cả ba solver đều xác định: với cùng đầu vào, Kissat, CP Optimizer (một worker) và Gurobi (một luồng, seed mặc định) cho
-cùng một kết quả. Vì vậy lặp lại một lần chạy chỉ đo độ nhiễu của máy, không đo độ biến thiên của thuật toán, và các thử
-nghiệm so sánh cấu hình ở các mục sau chạy mỗi cấu hình một lần trên mỗi instance, tuần tự, trên máy không chạy việc gì
-khác.
+Với một luồng và tham số cố định, cả ba solver chạy theo thuật toán xác định, nên lặp lại một lần chạy chủ yếu đo độ
+nhiễu của máy. Hai lần chạy CP với chiến lược tĩnh trên 7-3-9 mất 15,9 giây mỗi lần, lệch nhau chưa đến 1%. Gurobi là
+ngoại lệ về mặt ngữ nghĩa: kết quả đổi theo tham số hạt giống, nên mục 5.4 thử ba hạt giống. Các thử nghiệm so sánh cấu
+hình ở các mục sau chạy mỗi cấu hình một lần trên mỗi instance, tuần tự, trên máy không chạy việc gì khác.
 
 ## 3. Hướng SAT
 
@@ -209,6 +211,54 @@ ngay 1 và 9 chung nhóm ở tuần 4, thay vì chờ bộ đếm nhóm tràn. C
 Ví dụ cho dòng "sắp nhóm tự do" với 6-3: người 4 không thể ở nhóm 5 hay 6, vì nếu vậy nhóm 4 không còn ai nhỏ hơn 4 để
 đứng đầu.
 
+### 3.3. Các quyết định về cấu hình
+
+Mỗi quyết định dưới đây được chốt bằng cách chạy các ứng viên trên cùng bộ 10 instance (4-3-5, 5-3-7, 6-3-7, 6-3-8,
+5-4-6, 7-3-9, 5-5-6, 8-3-9, 4-4-5, 6-4-6), mỗi cấu hình một lần, giới hạn 40 giây, tuần tự trên một máy không chạy việc
+khác (mục 6.1). Bộ này gồm cả ca vô nghiệm lẫn ca có lịch, độ dư từ 0 đến 5.
+
+#### Có bật quy tắc 5 không
+
+Quy tắc 5 cắt nhiều bản sao nhất, nhưng cũng xóa bớt những lịch mà Kissat có thể gặp sớm, nên chưa rõ nó giúp hay hại.
+Vì vậy ta chạy bộ 10 instance với quy tắc 5 bật và tắt. Kết quả cho thấy hai cấu hình hòa nhau ở 7 trên 10 ca nhưng mỗi
+bên thắng một ca khác: tắt giải được 6-3-8 trong 12,2 giây (bật thì hết giờ), còn bật chứng minh được 5-4-6 vô nghiệm
+trong 36,4 giây (tắt thì hết giờ). Ở các ca còn lại hai bên ngang nhau, và bật chậm hơn chút ở ca có lịch (6-3-7: 0,6
+giây so với 0,3 giây). Hai ca khác nhau đó có cùng độ dư 1, nên độ dư không cho biết nên bật hay tắt. SAT là hướng chứng
+minh vô nghiệm, nên ta chốt bật quy tắc 5 và để CP lo việc tìm lịch.
+
+#### Mã hóa bộ đếm
+
+Các ràng buộc "tối đa p" và "đúng p − 1" cần bộ đếm, và các mã hóa phổ biến khác nhau về số biến và sức lan truyền. Ta
+thử ba mã hóa là bộ đếm tuần tự (sequential counter), totalizer và mạng sắp xếp (sorting network), với quy tắc 5 tắt. Bộ
+đếm tuần tự giải 7 trên 10 ca, hai mã hóa còn lại giải 6 trên 10 vì cùng mất 6-3-8, còn các ca khác thì thời gian chênh
+nhau dưới 0,3 giây. Ta chốt bộ đếm tuần tự.
+
+#### Phá đối xứng tự động
+
+Các quy tắc 2 đến 5 do ta viết tay, nên có thể còn đối xứng bị sót mà một công cụ tự động tìm được. Ta thử BreakID 3.1.3
+(bản dựng sẵn) trên công thức chỉ giữ tuần 1 cố định, để BreakID tự viết phần còn lại. Công cụ chạy đúng trên một bài
+pigeonhole thử (7 phép đối xứng, thêm 79 mệnh đề), nhưng trên công thức SGP nó báo 0 phép đối xứng và không thêm mệnh đề
+nào, ở cả 4-3-5 (4 392 biến) lẫn 6-3-8 (31 113 biến). Kết quả là công thức gần như không phá đối xứng: giải được 5 trên
+10 ca, so với 7 trên 10 của luật viết tay, và hết giờ ngay ở 4-3-5 mà luật viết tay giải trong 0,1 giây. Ta giữ luật
+viết tay. Nguyên nhân BreakID không thấy đối xứng chưa được kiểm; một giả thuyết là mã hóa bộ đếm tuần tự che mất chúng.
+
+#### Có kiểm proof không
+
+Kissat xuất được proof DRAT, nhưng một kết luận vô nghiệm chỉ tin được sau khi proof được kiểm. Cái giá là thời gian ghi
+proof và thời gian chạy drat-trim. Ta đo cả hai trên công thức của chương trình, một lần chạy mỗi ô.
+
+| Instance | Kissat không ghi proof | Kissat có ghi proof | Kích thước proof | drat-trim kiểm |
+| --- | --- | --- | --- | --- |
+| 4-3-5 (vô nghiệm) | 0,05 giây | 0,05 giây | 0,1 MB | 0,05 giây |
+| 5-4-6 (vô nghiệm) | 14,4 giây | 16,2 giây | 45,5 MB | 21,3 giây |
+| 6-3-8 (có lịch) | 13,5 giây | 11,6 giây | 37,2 MB | không cần |
+
+Ghi proof gần như không làm Kissat chậm đi; phần đắt là kiểm. Ở 5-4-6, kiểm đưa tổng thời gian từ 14,4 lên 37,5 giây,
+gấp 2,6 lần. Ta chốt luôn kiểm: `SatSolver` chỉ trả kết luận vô nghiệm khi drat-trim in `s VERIFIED` trong thời gian còn
+lại, còn không thì trả chưa kết luận. Cái giá phải trả là một số ca vô nghiệm sát giới hạn thời gian bị tính là hết giờ
+vì phần kiểm không kịp. Proof chỉ chứng minh rằng công thức đã thêm quy tắc phá đối xứng là vô nghiệm; các quy tắc đó
+đúng nhờ lập luận ở mục 2.1 và phép đếm ở mục 2.2, không nhờ proof.
+
 ## 4. Hướng CP
 
 CP mạnh ở chỗ kiểm soát được chiến lược tìm kiếm và có các ràng buộc toàn cục lan truyền mạnh. Solver là IBM CP
@@ -247,10 +297,44 @@ lần nào.
 | Cố định nhãn nhóm     | X[i,t] = i với t ≥ 2, i ≤ min(g, p)                                                                                                                                                                            |
 | Cố định nhóm 1 tuần 2 | X[j,2] = 1 với j ∈ A; X[j,2] ≠ 1 với j khác                                                                                                                                                                    |
 | Sắp nhóm tự do        | Các giá trị p+1..g xuất hiện lần đầu theo thứ tự tăng khi đọc người 1, 2, 3, …: thu miền X[j,t] ≤ max(p, j), và mỗi người chỉ được vào nhiều nhất một nhóm sau nhóm lớn nhất mà những người đứng trước đã dùng |
-| Sắp tuần              | a_t = người nhỏ nhất (lớn hơn p) có X[·,t] = 1; ép a_2 < a_3 < … < a_w                                                                                                                                         |
+| Sắp tuần | Không dùng (mục 4.4) |
 
 CP Optimizer không có ràng buộc thứ tự xuất hiện giá trị (value precedence) sẵn, nên quy tắc sắp nhóm tự do được viết
 bằng một biến phụ cho mỗi người và mỗi tuần: nhóm lớn nhất đã dùng trong số các người đứng trước.
+
+### 4.4. Các quyết định về cấu hình
+
+Cách thử giống mục 3.3: bộ 10 instance, mỗi cấu hình một lần, giới hạn 40 giây, một worker, chạy tuần tự.
+
+#### Chiến lược search
+
+Mặc định của CP Optimizer là tìm kiếm có khởi động lại và học từ thất bại. Ta muốn biết chiến lược viết tay nào có hơn
+không, nên thử năm chiến lược. Chiến lược tĩnh điền từng tuần một, mỗi lần chọn người còn ít nhóm khả dĩ nhất và đặt vào
+nhóm nhỏ nhất. Ba biến thể "theo độ tự do" dùng độ tác động của biến hoặc giá trị: biến thể 1 chọn giá trị theo tác
+động, biến thể 2 theo tỉ lệ thành công, biến thể 3 chọn cả biến lẫn giá trị theo tác động. Kết quả: mặc định giải 6 trên
+10 ca, chiến lược tĩnh giải 9, biến thể 1 giải 6, biến thể 2 giải 7 và biến thể 3 giải 6. Chiến lược tĩnh giải thêm
+6-3-8 (30,5 giây), 7-3-9 (16,7 giây) và 6-4-6 (29,6 giây), cả ba đều hết giờ ở mặc định; biến thể 2 chỉ giải thêm 7-3-9
+(33,6 giây). Ca vô nghiệm 4-3-5 các cấu hình ngang nhau, 0,2 giây. Ta chốt chiến lược tĩnh.
+
+#### Có bật quy tắc 5 không
+
+Với CP, quy tắc 5 được thử hai lần, một lần trên mặc định và một lần trên chiến lược tĩnh. Trên mặc định, bật hay tắt
+đều giải 6 trên 10 ca, và bật chỉ nhanh hơn chút ở 4-3-5 (0,1 giây so với 0,2 giây). Trên chiến lược tĩnh, bật giải 6
+trên 10 ca, tắt giải 9, vì bật mất cả 6-3-8, 7-3-9 và 6-4-6. Chiến lược tĩnh đã chọn thứ tự điền sẵn, và ràng buộc thứ
+tự tuần làm nó đi vào ngõ cụt sớm hơn. Ta chốt tắt quy tắc 5.
+
+#### Biến cuộc gặp
+
+Thiết kế ban đầu gợi ý thêm biến M[i,j,t], đúng khi X[i,t] = X[j,t], cùng ràng buộc Σ M[i,·,t] = p − 1 như ràng buộc dư
+thừa. Cấu hình này giải 6 trên 10 ca, không giải thêm ca nào so với mặc định và chậm hơn ở các ca nhỏ (4-3-5: 0,7 giây
+so với 0,2 giây; 8-3-9: 0,4 giây so với 0,1 giây). Ta bỏ biến cuộc gặp.
+
+#### Biểu diễn chỉ số cặp
+
+Biểu diễn Y[t,k,q] là người thứ q của nhóm k ở tuần t (tăng dần), với một ràng buộc `allDiff` trên mã cặp n·Y[q] + Y[q′]
+của cả lịch, thay cho hàng nghìn ràng buộc tổng. Cấu hình này giải 6 trên 10 ca và chậm rõ ở các ca nhỏ (4-3-5: 1,7 giây
+so với 0,2 giây; 5-3-7: 2,5 giây so với 0,1 giây). Ta giữ mô hình gán nhóm. Biểu diễn tập hợp không thử được vì CP
+Optimizer không có biến tập hợp, còn biểu diễn Boolean thuần giống hướng SAT nên đã có ở mục 3.
 
 ## 5. Hướng ILP
 
@@ -273,9 +357,8 @@ thành nhóm {1,5,9}, và bậc p − 1 = 2 đảm bảo nhóm có đúng 3 ngư
 
 Bỏ nhãn nhóm là lựa chọn chính của mô hình. Mô hình có nhãn nhóm chứa (g!)^w cách đặt nhãn cho cùng một lịch, và LP
 không phá được đối xứng này. Nhóm {1,5,9} ở đây không có số thứ tự, nên đối xứng nhãn biến mất ngay từ mô hình. Hai quy
-tắc phá đối xứng liên quan đến nhãn (cố định nhãn nhóm, sắp nhóm tự do) vì vậy không cần. Hai quy tắc còn lại viết được
-bằng ràng buộc tuyến tính: cố định nhóm 1 tuần 2 là gán sẵn y[i,j,2] = 1 cho mọi cặp trong A, còn sắp tuần được viết
-trên lịch của người 1, y[1,j,t+1] ≤ tổng của y[1,j′,t] với p < j′ ≤ j.
+tắc phá đối xứng liên quan đến nhãn (cố định nhãn nhóm, sắp nhóm tự do) vì vậy không cần. Quy tắc cố định nhóm 1 tuần 2 viết
+được bằng ràng buộc tuyến tính: gán sẵn y[i,j,2] = 1 cho mọi cặp trong A. Quy tắc sắp tuần không được dùng (mục 5.4).
 
 Số ràng buộc bắc cầu khoảng 3 × C (n,3) × (w − 1). Với 8-4-10 là khoảng 134 nghìn, chấp nhận được. Với 9-9-10 là khoảng
 2,3 triệu, nên khi con số này vượt 200 000 thì mô hình không thêm hết ngay mà thêm dần qua callback của Gurobi, chỉ khi
@@ -298,6 +381,123 @@ LP của mô hình cặp yếu: đặt mọi y = (p − 1)/ (n − p) thì mọi
 lỏng LP không bao giờ chứng minh được vô nghiệm cho một instance đã nằm trong cận đếm, và mọi chứng minh phải đến từ cây
 rẽ nhánh. Đây là lý do ILP được kỳ vọng thua SAT và CP ở các ca khó.
 
+### 5.4. Các quyết định về cấu hình
+
+Cách thử giống mục 3.3, một luồng, timeout 40 giây, tuần tự.
+
+#### Có bật quy tắc 5 không
+
+Quy tắc 5 viết tuyến tính trên lịch của người 1: bạn j ở tuần t+1 đòi tổng các bạn không lớn hơn j ở tuần t bằng ít nhất
+1. Trên bộ 10 instance, tắt giải 4 ca (4-3-5, 5-3-7, 6-3-7, 4-4-5) còn bật giải 2 ca (5-5-6, 4-4-5). Bật mất cả ba ca
+tắt giải được và chỉ giải thêm 5-5-6. Ta chốt tắt quy tắc 5, và bỏ ràng buộc đó khỏi mô hình.
+
+#### Tham số Gurobi
+
+Gurobi có rất nhiều tham số, nên ta thử bốn thay đổi so với mặc định, đều với quy tắc 5 tắt: `MIPFocus=1` (ưu tiên tìm
+nghiệm khả thi), `Symmetry=2` (dò đối xứng mạnh hơn), `Heuristics=0.3` (dành nhiều thời gian hơn cho heuristic) và
+`Cuts=0` (tắt cắt). Kết quả với hạt giống mặc định: mặc định giải 4 trên 10 ca, `MIPFocus=1` giải 5, `Symmetry=2` giải 4
+(giống mặc định), `Heuristics=0.3` giải 3 và `Cuts=0` giải 4. `MIPFocus=1` chỉ hơn một ca, mà thời gian giải của MIP
+thường rất nhạy với hạt giống, nên ta kiểm lại trên 5 instance (4-3-5, 5-3-7, 6-3-7, 5-5-6, 8-3-9) với ba hạt giống 0, 1
+và 2. `MIPFocus=1` giải 4 trên 5 ca ở cả ba hạt giống, còn mặc định giải 3 trên 5 ca ở cả ba. Cái khác nhau là ca nào
+giải được: mặc định giải 6-3-7 ở hạt giống 0 và 1 nhưng không ở hạt giống 2, và giải 5-5-6 chỉ ở hạt giống 2. Ta chốt
+`MIPFocus=1`, kèm cảnh báo rằng lợi thế này nhỏ và kết quả từng ca phụ thuộc hạt giống.
+
+#### Bắc cầu thêm dần
+
+Với lưới lớn (hơn 200 000 ràng buộc bắc cầu) mô hình thêm chúng dần qua callback thay vì thêm hết ngay. Để kiểm nhánh
+này, test ép ngưỡng về 0 trên 2-2-3, 3-3-4 và 4-4-5: kết luận giống nhánh thêm sẵn. Trên 3-3-5 (vô nghiệm) cả hai nhánh
+cùng cho lịch phạt nhỏ nhất với 9 lần gặp lặp. Hiệu năng của nhánh lazy trên lưới lớn chưa được đo.
+
+## 6. So sánh ba solver
+
+### 6.1. Điều kiện đo
+
+Mọi số đo ở tài liệu này lấy trên một máy: Intel Core i7-11370H (8 luồng), 15 GB RAM, nhân Linux 6.18, .NET 10.0.403.
+Mỗi solver một luồng. Các công cụ: Kissat 4.0.4, drat-trim ở commit `2e3b2dc`, IBM CP Optimizer 22.2 (một worker),
+Gurobi 13.0.3. Bộ 10 instance có độ dư từ 0 đến 5 và gồm ca vô nghiệm lẫn ca có lịch. Mỗi ô là một lần chạy với giới hạn
+40 giây, vì các lần chạy lặp lại sát nhau (mục 2.4) và được xếp tuần tự trên máy không chạy việc nào khác. Số ô
+hết giờ ghi là T.
+
+### 6.2. Kết quả
+
+Bảng dưới đặt ba solver với cấu hình đã chốt cạnh nhau (SAT: quy tắc 5 bật, bộ đếm tuần tự, kiểm DRAT; CP: chiến lược
+tĩnh; ILP: `MIPFocus=1`). Chữ S là có lịch, U là vô nghiệm, số là giây.
+
+| Instance | Độ dư | SAT | CP | ILP |
+| --- | --- | --- | --- | --- |
+| 4-3-5 | 1 | U 0,1 | U 0,2 | U 6,3 |
+| 5-3-7 | 0 | S 0,1 | S 0,1 | T |
+| 6-3-7 | 3 | S 0,6 | S 0,1 | S 7,8 |
+| 6-3-8 | 1 | T | S 30,5 | T |
+| 5-4-6 | 1 | U 36,4 | T | T |
+| 7-3-9 | 2 | T | S 16,7 | T |
+| 5-5-6 | 0 | S 0,2 | S 0,1 | S 27,7 |
+| 8-3-9 | 5 | S 1,7 | S 0,1 | S 26,9 |
+| 4-4-5 | 0 | S 0,1 | S 0,0 | S 0,2 |
+| 6-4-6 | 5 | T | S 29,6 | T |
+| Giải được | | 7 | 9 | 5 |
+
+Cả mười instance đều được ít nhất một solver giải. CP giải nhiều nhất và là hướng duy nhất giải 6-3-8, 7-3-9 và 6-4-6.
+SAT là hướng duy nhất chứng minh 5-4-6 vô nghiệm, và kết luận vô nghiệm của nó đã được drat-trim kiểm. ILP không giải
+riêng ca nào, chậm hơn SAT và CP một đến hai bậc ở những ca cả ba cùng giải, và 4-3-5 là ca vô nghiệm duy nhất nó chứng
+minh được. Giá trị còn lại của ILP là lịch gần hợp lệ khi hết giờ: ở 8-4-9 (số đo bằng bản đầu tiên của các solver, giới
+hạn 300 giây) cả ba đều hết giờ, và lịch tốt nhất của ILP còn 135 lần gặp lặp.
+
+Ba hướng bổ sung cho nhau: SAT cho kết luận vô nghiệm kiểm chứng được, CP cho lịch nhanh nhất, ILP cho lịch gần hợp lệ.
+Không hướng nào tốt nhất ở mọi ca, đúng như nhận định đầu tài liệu.
+
+## 7. Ngoài phạm vi
+
+Dự án bỏ những hướng mà lịch hoặc kết luận do code ngoài solver tính ra, vì chúng đo cái gì đó khác với năng lực của
+solver. Các hướng này vẫn có giá trị khi cần một lịch thật, và được ghi lại ở đây cùng nguồn.
+
+Tiền kiểm bằng cận đếm và cận nhóm quyết định kết quả mà không gọi solver; mô hình của ba hướng tự suy ra hai cận này.
+Dựng trực tiếp bằng trường hữu hạn cho ra lịch mà không cần tìm kiếm: với g là lũy thừa nguyên tố và p ≤ g, tuần a, nhóm
+b gồm các ô nằm trên đường thẳng x = a·c + b của lưới p cột, g hàng trong GF(g), cho g tuần, và thêm một tuần "mỗi cột
+là một nhóm" nếu p chia hết g. Các lịch 13-13-14, 11-11-12, 9-9-10, 8-8-9, 4-4-5, 8-4-9, 9-4-9, 9-3-10, 7-3-7, 5-3-5 và
+16-4-17 dựng như vậy đã qua checker ba điều kiện. Bảng tra cứu kết quả đã biết (8-4-10 theo Aguado 2004 trong luận văn
+của Triska, các hệ bộ ba Kirkman cho p = 3) thuộc cùng nhóm, và phần Kirkman cần đối chiếu nguồn trước khi dùng. Tabu
+search (Dotú và Van Hentenryck) là thuật toán tìm lịch riêng, không dựa vào solver.
+
+Một số hướng điều khiển solver từ bên ngoài. Chạy song song chế độ tìm lịch và chế độ chứng minh (có và không có quy tắc
+5) rồi lấy kết quả đến trước bù được điểm yếu của quy tắc 5 ở mục 3.3, nhưng tốn gấp đôi CPU. Cube-and-conquer chia bài
+theo lịch của người 1 rồi giải song song (Kirchweger và cộng sự). Tìm kiếm lân cận lớn cho CP giữ lịch gần đúng tốt
+nhất, giải phóng một hai tuần rồi giải lại. Giải tăng dần cần giao diện IPASIR của solver SAT, mà Kissat dùng qua dòng
+lệnh thì không có.
+
+Column generation cho ILP cũng bị bỏ. Mỗi biến là cả một tuần hoàn chỉnh, và bài chính là max Σ λ_π với Σ a^π_ij λ_π ≤
+b_ij. Giá trị LP của bài này trên toàn bộ tập cột bằng đúng cận đếm (n − 1)/(p − 1) − 1, nên ở nút gốc nó không bao giờ
+chứng minh được vô nghiệm cho một instance đã nằm trong cận đếm. Phép liệt kê toàn bộ cột trên các instance nhỏ khớp
+điều này.
+
+| g-p | Số cột | LP | (n−1)/(p−1) − 1 | Tối ưu nguyên |
+| --- | --- | --- | --- | --- |
+| 3-2 | 8 | 4,0 | 4,0 | 4 |
+| 4-2 | 60 | 6,0 | 6,0 | 6 |
+| 3-3 | 36 | 3,0 | 3,0 | 3 |
+| 5-2 | 544 | 8,0 | 8,0 | 8 |
+| 4-3 | 1 296 | 4,5 | 4,5 | 3 |
+| 4-4 | 13 824 | 4,0 | 4,0 | chưa chạy |
+
+Khoảng cách giữa LP và nghiệm nguyên là có thật: ở 4-3, LP cho 4,5 trong khi tối ưu nguyên chỉ là 3. Mọi chứng minh phải
+đến từ cây rẽ nhánh, nên column generation không có lợi thế so với mô hình cặp ở điều ta quan tâm. Công cụ phá đối xứng
+satsuma (Anders và cộng sự) cùng loại với BreakID nhưng chưa được thử, vì bản dựng sẵn cho Linux chỉ có phiên bản cũ.
+
+## 8. Giới hạn
+
+Mọi kết quả đến từ một máy, mỗi ô một lần chạy, giới hạn 40 giây. Thời gian lặp lại sát nhau (mục 2.4), nhưng một
+ca sát giới hạn vẫn có thể đổi kết luận giữa hai lần chạy, và việc lặp lại mới được kiểm trên một ca CP. Các cấu hình được chọn trên đúng 10 instance, nên
+chúng có thể không tối ưu cho các kích thước khác; đặc biệt, hai quyết định về quy tắc 5 (bật cho SAT, tắt cho CP và
+ILP) dựa trên vài ca khác nhau.
+
+Với ILP, kết quả từng ca nhạy với hạt giống: ca nào giải được thay đổi giữa các hạt giống dù tổng số ca ổn định (mục
+5.4), và nhánh lazy của bắc cầu chưa được đo hiệu năng. Với SAT, việc BreakID báo 0 phép đối xứng chưa được giải thích.
+Proof DRAT chứng minh công thức đã thêm quy tắc phá đối xứng là vô nghiệm, không chứng minh các quy tắc đó đúng.
+
+Chương trình chưa ghi số liệu bên trong từng solver (số biến, số mệnh đề, số lần thất bại, số nút), và chỉ chạy trên
+Linux (xem [running.md](running.md)). Hiệu năng ở các lưới lớn hơn bộ 10 instance, và các ca khó như 6-6-7 hay 10-6-7,
+chưa được đo.
+
 ## Nguồn tham khảo
 
 - Kieu, Nguyen,
@@ -316,3 +516,8 @@ rẽ nhánh. Đây là lý do ILP được kỳ vọng thua SAT và CP ở các 
 - Devriendt, Bogaerts, Bruynooghe,
   Denecker. [Improved Static Symmetry Breaking for SAT](https://link.springer.com/10.1007/978-3-319-40970-2_8)
   (BreakID). SAT 2016.
+- Triska. [Solution Methods for the Social Golfer Problem](https://www.metalevel.at/mst.pdf) (luận văn).
+- Triska, Musliu. [An effective greedy heuristic for the Social Golfer Problem](https://www.metalevel.at/sgpgreedy.pdf).
+- Dotú, Van Hentenryck. [Scheduling Social Golfers Locally](https://www.sciweavers.org/node/120727). CPAIOR 2005.
+- Anders, Brenner, Rattan. [Satsuma: Structure-based Symmetry Breaking in SAT](https://jair.org/index.php/jair/article/view/18744). JAIR 85 (2026).
+- Kirchweger, Xia, Peitl, Szeider. [Smart Cubing for Graph Search](https://arxiv.org/pdf/2501.17201) (SAT Modulo Symmetries, cube-and-conquer).
