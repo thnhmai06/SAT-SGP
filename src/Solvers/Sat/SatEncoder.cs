@@ -4,8 +4,8 @@ namespace SGP.Solvers.Sat;
 
 /// <summary>
 ///     Turns a layout into the NSE formula of Kieu, Nguyen and To: <c>G[l,i,k]</c> says player <c>i</c> is in group
-///     <c>k</c> in week <c>l</c>, with clauses (1) to (12) of the paper in that order, then constraints C8 and C9 of
-///     Liu, Löffler and Hofstedt on <c>p-p-(p+1)</c>.
+///     <c>k</c> in week <c>l</c>, with clauses (1) to (12) of the paper in that order, then the constraints of Liu,
+///     Löffler and Hofstedt on <c>p-p-(p+1)</c>.
 /// </summary>
 internal static class SatEncoder
 {
@@ -31,7 +31,7 @@ internal static class SatEncoder
 
         AddPairings(cnf, layout, group);
         AddFixed(cnf, layout, group);
-        AddDistinct(cnf, layout, group);
+        AddLiu(cnf, layout, group);
 
         return new Encoded(cnf, group);
     }
@@ -92,19 +92,39 @@ internal static class SatEncoder
                 cnf.Add([group[l, i, k]]);
     }
 
-    // Liu C8: a player in a different group every week from week 1 on.
-    private static void AddDistinct(Cnf cnf, Layout layout, int[,,] group)
+    // Liu's constraints: cells in different groups, cells in the same group, and table rows. A table row is picked by
+    // the group of its first cell, which then fixes the other cells.
+    private static void AddLiu(Cnf cnf, Layout layout, int[,,] group)
     {
-        for (var i = 0; i < layout.Players; i++)
-        {
-            if (!layout.Distinct(i))
-                continue;
+        var g = layout.Groups;
 
-            for (var l = 1; l < layout.Weeks; l++)
-            for (var m = l + 1; m < layout.Weeks; m++)
-            for (var k = 0; k < layout.Groups; k++)
-                cnf.Add([-group[l, i, k], -group[m, i, k]]);
+        foreach (var cells in layout.Different)
+            for (var a = 0; a < cells.Length; a++)
+            for (var b = a + 1; b < cells.Length; b++)
+            for (var k = 0; k < g; k++)
+                cnf.Add([-Var(group, cells[a], k), -Var(group, cells[b], k)]);
+
+        foreach (var (a, b) in layout.Same)
+            for (var k = 0; k < g; k++)
+            {
+                cnf.Add([-Var(group, a, k), Var(group, b, k)]);
+                cnf.Add([Var(group, a, k), -Var(group, b, k)]);
+            }
+
+        foreach (var table in layout.Tables)
+        {
+            var first = table.Cells[0];
+            cnf.Add([.. table.Rows.Select(row => Var(group, first, row[0]))]);
+
+            foreach (var row in table.Rows)
+                for (var c = 1; c < table.Cells.Count; c++)
+                    cnf.Add([-Var(group, first, row[0]), Var(group, table.Cells[c], row[c])]);
         }
+    }
+
+    private static int Var(int[,,] group, Cell cell, int k)
+    {
+        return group[cell.Week, cell.Player, k];
     }
 
     // Whether a fixed placement decides G[l,i,k], or null when the solver chooses it.

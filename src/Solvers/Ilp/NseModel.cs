@@ -9,7 +9,7 @@ namespace SGP.Solvers.Ilp;
 ///     The NSE constraints of Kieu, Nguyen and To as a Gurobi feasibility model. <c>x[l][i, k]</c> is 1 when player
 ///     <c>i</c> is in group <c>k</c> in week <c>l</c>; each player is in one group (1) and each group holds <c>p</c>
 ///     players; <c>z = x[l][i, k] AND x[l][j, k]</c> says the pair meets there, and each pair meets at most once (10).
-///     Fixed placements (11), (12), Liu C9 are variable bounds, and Liu C8 is a row per player and group.
+///     Fixed placements are variable bounds, and Liu's other constraints are rows.
 /// </summary>
 internal sealed class NseModel : ISolverModel
 {
@@ -66,7 +66,7 @@ internal sealed class NseModel : ISolverModel
         if (w >= 2)
             AddPairings();
 
-        AddDistinct();
+        AddLiu();
     }
 
     public SolveOutcome Solve(TimeSpan timeLimit)
@@ -122,17 +122,34 @@ internal sealed class NseModel : ISolverModel
         }
     }
 
-    // Liu C8: a player in a different group every week from week 1 on.
-    private void AddDistinct()
+    // Liu's constraints: cells in different groups, cells in the same group, and table rows, where the group of the
+    // first cell picks the row.
+    private void AddLiu()
     {
-        for (var i = 0; i < _layout.Players; i++)
-        {
-            if (!_layout.Distinct(i))
-                continue;
+        var g = _layout.Groups;
 
-            for (var k = 0; k < _layout.Groups; k++)
-                _model.AddConstr(Sum(Enumerable.Range(1, _layout.Weeks - 1).Select(l => _x[l][i, k])) <= 1, "");
+        foreach (var cells in _layout.Different)
+            for (var k = 0; k < g; k++)
+                _model.AddConstr(Sum(cells.Select(cell => X(cell, k))) <= 1, "");
+
+        foreach (var (a, b) in _layout.Same)
+            for (var k = 0; k < g; k++)
+                _model.AddConstr(X(a, k) == X(b, k), "");
+
+        foreach (var table in _layout.Tables)
+        {
+            var first = table.Cells[0];
+            _model.AddConstr(Sum(table.Rows.Select(row => X(first, row[0]))) >= 1, "");
+
+            foreach (var row in table.Rows)
+                for (var c = 1; c < table.Cells.Count; c++)
+                    _model.AddConstr(X(first, row[0]) <= X(table.Cells[c], row[c]), "");
         }
+    }
+
+    private GRBVar X(Cell cell, int k)
+    {
+        return _x[cell.Week][cell.Player, k];
     }
 
     private Match Decode()

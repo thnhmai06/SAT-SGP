@@ -44,13 +44,53 @@ public class LayoutTests
     }
 
     [Fact]
-    public void Distinct_PlayersFromSizeOnOfCompleteInstance()
+    public void Different_CompleteInstanceKeepsLaterPlayersApartAcrossWeeks()
     {
         var layout = new Layout(new Instance(3, 3, 4));
 
-        layout.Distinct(2).Should().BeFalse();
-        layout.Distinct(3).Should().BeTrue();
-        new Layout(new Instance(3, 3, 3)).Distinct(3).Should().BeFalse();
+        layout.Different.Should().ContainEquivalentOf(new[] { new Cell(1, 3), new Cell(2, 3), new Cell(3, 3) });
+        layout.Different.Should().HaveCount(6);
+        layout.Conjectural.Should().BeFalse();
+        new Layout(new Instance(3, 3, 3)).Different.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EightEightNine_DiagonalOfSecondBlockIsGroupZero()
+    {
+        var layout = new Layout(new Instance(8, 8, 9));
+
+        layout.Conjectural.Should().BeTrue();
+        Enumerable.Range(0, 8).Select(r => layout.Fixed(1 + r, 8 + r)).Should().AllBeEquivalentTo(0);
+    }
+
+    [Fact]
+    public void NineNineTen_SecondBlockIsSymmetricWithFixedWeekTwo()
+    {
+        var layout = new Layout(new Instance(9, 9, 10));
+
+        layout.Conjectural.Should().BeTrue();
+        layout.Same.Should().Contain((new Cell(1, 10), new Cell(2, 9)));
+        Enumerable.Range(9, 9).Select(j => layout.Fixed(2, j)).Should().Equal(1, 8, 0, 2, 3, 4, 5, 6, 7);
+    }
+
+    [Fact]
+    public void Prime_FixesTheSquareAndAddsTables()
+    {
+        var layout = new Layout(new Instance(11, 11, 12));
+
+        layout.Conjectural.Should().BeTrue();
+        layout.Fixed(2, 11).Should().Be(1);
+        layout.Tables.Should().HaveCount(10 * 9);
+        layout.Tables[0].Rows.Should().HaveCount(10);
+    }
+
+    [Theory]
+    [InlineData(5, 5, 6)]
+    [InlineData(7, 7, 8)]
+    [InlineData(10, 10, 11)]
+    public void OtherCompleteInstances_OnlySoundConstraints(int groups, int size, int weeks)
+    {
+        new Layout(new Instance(groups, size, weeks)).Conjectural.Should().BeFalse();
     }
 
     [Fact]

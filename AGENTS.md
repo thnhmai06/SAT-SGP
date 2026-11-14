@@ -11,9 +11,9 @@ symmetry-breaking rules, DRAT checking, the ILP pair model or its penalty) unles
 Each solver has exactly one configuration, the fastest one to produce a schedule. Parts of the paper that only serve the
 research comparison (baseline encodings, constraint-order sweeps, Glucose3, PBLib) are out of scope.
 
-Constraints that are only conjectured to keep a schedule (Liu et al. C10 to C16 and the GS2 patterns) must set
-`Layout.Conjectural`, and a model with them never reports Unsatisfied. They are not implemented yet; the user reviews
-their formulas in `docs/solution.md` before they are.
+Constraints that are only conjectured to keep a schedule (Liu et al. C10 to C16 and the GS2 patterns) set
+`Layout.Conjectural`, and a model with them never reports Unsatisfied. They apply only to the families Liu used them on
+(p = 8, p = 9, prime p from 11); `docs/solution.md` appendix A holds their formulas and how the code reads them.
 
 ## Conventions
 

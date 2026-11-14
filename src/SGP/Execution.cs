@@ -96,7 +96,10 @@ internal static class Execution
         {
             TimeoutSeconds = command.TimeoutSeconds, Parallelism = command.Parallelism
         };
-        var run = new CapacityRun(config, Runner(Path.Combine(command.OutDir, "runs"), config.Threads), command.OutDir);
+        var runner = Runner(Path.Combine(command.OutDir, "runs"), config.Threads);
+        // The live view shows one run at a time, so overlapping runs only print a line each.
+        IInstanceRunner shown = config.Parallelism == 1 ? new LiveRunner(runner, new LiveView(output)) : runner;
+        var run = new CapacityRun(config, shown, command.OutDir);
         var gate = new Lock();
 
         if (config.Parallelism > 1)

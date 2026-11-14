@@ -5,6 +5,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="SGP.Solvers.Common.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\Contracts\SGP.Solvers.Contracts.csproj"/>
     </ItemGroup>
 

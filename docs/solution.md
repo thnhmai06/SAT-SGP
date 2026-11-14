@@ -64,13 +64,20 @@ nhau đúng một lần. Dự án áp hai ràng buộc đã có lập luận ch�
 - C9: tuần 2, người j (đánh số từ 0, j ≥ p) ở nhóm j mod p. Đây là phá đối xứng: p người cùng nhóm tuần 1 phải tách ra p
   nhóm khác nhau ở tuần 2, và việc đổi chỗ hai người cùng nhóm tuần 1 cho ra lịch tương đương.
 
-Với C9, toàn bộ tuần 2 của p-p-(p+1) đã cố định. Cả hai ràng buộc chỉ cố định hoặc thu hẹp miền biến, không thêm biến.
+Với C9, toàn bộ tuần 2 của p-p-(p+1) đã cố định.
 
 Liu và cộng sự còn dùng các ràng buộc phỏng đoán cho từng họ instance riêng: C10, C11, C12 và hàng 2 của GS2 cho 9-9-10;
 mẫu GS2 cố định cùng C13, C14 cho p nguyên tố (11-11-12, 13-13-14); C15, C16 cho 8-8-9. Các ràng buộc này chưa được
 chứng minh, và bản in có lỗi: công thức C10 lệch một chỉ số và mâu thuẫn với C9, còn công thức C11 trái với chính Bảng 4
-của bài. Chúng chưa được đưa vào mã. Khi được đưa vào, `Layout.Conjectural` đánh dấu mô hình có chúng, và cả ba solver
-trả Unknown thay vì vô nghiệm, vì ràng buộc phỏng đoán có thể cắt mất mọi lịch.
+của bài. Mã dùng bản đã sửa theo đúng ý lời văn: C10 là "GS2 bằng chuyển vị của nó", C11 là AllDifferent trên đường chéo
+chính của GS2. Công thức đầy đủ và cách đọc ở Phụ lục A.
+
+Mẫu GS2 cho p nguyên tố được sinh như Liu làm: tìm hình vuông Latin đối xứng s×s, đường chéo chính khác nhau, có hàng 0,
+hàng 1 và "bậc thang" cố định (lớp `Square`, tìm kiếm quay lui). Với p = 13 kết quả trùng đúng Bảng 4 của Liu.
+
+`Layout` gom mọi ràng buộc này thành bốn loại mà ba solver cùng đọc: ô cố định, tập ô khác nhóm nhau (C8, C11, C12,
+C16), cặp ô cùng nhóm (C10) và ràng buộc bảng (C13, C14). Khi có ràng buộc phỏng đoán, `Layout.Conjectural` bật, và cả
+ba solver trả Unknown thay vì vô nghiệm, vì ràng buộc phỏng đoán có thể cắt mất mọi lịch.
 
 ### 2.4. Lược mệnh đề đã thỏa
 
@@ -204,6 +211,21 @@ CP giải nhiều nhất và nhanh nhất ở gần như mọi ca, và là hư�
 sau, ILP chậm hơn một đến hai bậc ở các ca lớn. Mọi ca vô nghiệm của bảng (p > g) đều được cả ba chứng minh trong chưa
 đến 0,2 giây.
 
+Riêng các instance p-p-(p+1), sau khi có đủ ràng buộc của Liu (mục 2.3), đo lại với giới hạn 120 giây:
+
+| Instance | Ràng buộc Liu | SAT | CP | ILP | Bài báo, SAT | Liu, CP |
+|---|---|---|---|---|---|---|
+| 6-6-7 | C8, C9 | T | T | T | U 2,7 | U 25 |
+| 7-7-8 | C8, C9 | S 52,4 | S 6,1 | T | S 4,4 | S 111 |
+| 8-8-9 | + C15, C16 | T | T | T | S 9,3 | S 12 |
+| 9-9-10 | + C10, C11, C12, hàng 2 GS2 | T | T | T | S 381 | S 2 559 |
+| 11-11-12 | + GS2 cố định, C13, C14 | S 41,2 | S 5,8 | T | S 147 | S 62 |
+| 13-13-14 | + GS2 cố định, C13, C14 | T | T | T | T | S 2 563 |
+
+Ràng buộc cho p nguyên tố có tác dụng rõ: 11-11-12 nhanh hơn cả bài báo lẫn Liu. 8-8-9 thì cả ba solver hết giờ dù mô
+hình khớp đúng các ràng buộc Liu dùng; Liu giải nó bằng chiến lược search minDomLB của Choco, nên khác biệt có thể đến
+từ search. SAT 13-13-14 cần 5,6 GB bộ nhớ.
+
 So với bài báo (giới hạn 600 giây), SAT ở đây hết giờ ở 6-3-8, 6-5-5, 6-5-6, 8-4-8, 9-3-11 và các ca p-p-(p+1) lớn, một
 phần vì giới hạn ngắn hơn 20 lần. Riêng 6-6-7 (bài báo chứng minh vô nghiệm trong 2,7 giây) và 7-7-8 (4,4 giây) chênh
 lệch khó giải thích bằng giới hạn thời gian. Chạy Kissat trực tiếp với giới hạn 300 giây cũng không chứng minh được 6-6-7,
@@ -218,12 +240,13 @@ tiên của hướng SAT ở các instance lớn, kể cả sau khi lược.
 Bài báo đếm 280 mệnh đề cho 3-2-2, còn đếm tay theo công thức của bài ra 296. Chênh lệch này chưa được giải thích, và mã
 không chỉnh công thức để khớp số.
 
-Các ràng buộc phỏng đoán của Liu (mục 2.3) chưa được đưa vào, nên 8-8-9, 9-9-10, 11-11-12 và 13-13-14 chỉ dùng C8 và C9.
+Các ràng buộc phỏng đoán của Liu (mục 2.3) chỉ áp đúng cho các họ Liu đã dùng: p = 8, p = 9 và p nguyên tố từ 11. Các
+p-p-(p+1) khác (ví dụ 10-10-11, 12-12-13) chỉ có C8 và C9.
 
-## Phụ lục A. Ràng buộc phỏng đoán của Liu (chờ duyệt)
+## Phụ lục A. Ràng buộc phỏng đoán của Liu
 
-Phụ lục này chép nguyên văn các ràng buộc của Liu, Löffler và Hofstedt (ICAART 2019, mục 4) chưa được đưa vào mã, để
-người dùng duyệt trước khi cài. Bài của Liu dùng ma trận G[i][j] là nhóm của người j ở tuần i, tuần và người đánh số từ
+Phụ lục này chép nguyên văn các ràng buộc phỏng đoán của Liu, Löffler và Hofstedt (ICAART 2019, mục 4) và cách mã đọc
+chúng. Bài của Liu dùng ma trận G[i][j] là nhóm của người j ở tuần i, tuần và người đánh số từ
 0, nhóm đánh số từ 1. GS_k là khối của G gồm các hàng 1..w−1 và các cột (k−1)s..ks−1, với s = p; ở dạng p-p-(p+1) mỗi
 GS_k là ma trận s×s. Bản mở rộng trên Springer ("Social Golfer Problem Revisited", LNAI 11978) không đọc được, nên mọi
 công thức dưới đây lấy từ bản ICAART.
@@ -240,8 +263,8 @@ công thức dưới đây lấy từ bản ICAART.
 | C16 | 0 < i < i′ < w, 2s ≤ j < j′ < n, j/s = j′/s, j mod s + 1 = i, j′ mod s + 1 = i′: G[i][j] ≠ G[i′][j′] | 8-8-9 | Phỏng đoán từ 4-4-5: đường chéo chính của mỗi GS_k với k ≥ 3 khác nhau từng đôi |
 
 Liu chứng minh 6-6-7 vô nghiệm chỉ với C8 và C9, và giải 8-8-9 trong 12 giây, 9-9-10 trong 2 559 giây, 11-11-12 trong
-62 giây, 13-13-14 trong 2 563 giây (Choco 4.0.6). Nếu cài các ràng buộc này, chúng chỉ cố định hoặc thu hẹp miền biến,
-đặt `Layout.Conjectural`, và khi đó không solver nào được báo vô nghiệm.
+62 giây, 13-13-14 trong 2 563 giây (Choco 4.0.6). Trong mã, C12 chỉ được thêm cho 9-9-10 như Liu
+làm, dù nó đúng cho mọi p-p-(p+1).
 
 ## Nguồn tham khảo
 
