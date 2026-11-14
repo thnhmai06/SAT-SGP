@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace SGP.Solvers.Common;
 
@@ -29,7 +30,10 @@ public static class ExternalTool
                throw new InvalidOperationException($"{name} is not on the PATH. Set {variable}.");
     }
 
-    /// <summary>Runs a program to the end or until its limit and collects stdout.</summary>
+    /// <summary>
+    ///     Runs a program to the end or until its limit and collects stdout. Every line it prints also goes to the
+    ///     <see cref="SolverLog" />.
+    /// </summary>
     /// <param name="program">The program to run.</param>
     /// <param name="args">Its arguments.</param>
     /// <param name="timeLimit">The longest it may run, or <see cref="Timeout.InfiniteTimeSpan" /> for no limit.</param>
@@ -41,9 +45,27 @@ public static class ExternalTool
         foreach (var arg in args)
             info.ArgumentList.Add(arg);
 
-        using var process = Process.Start(info)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        var output = new StringBuilder();
+        using var process = new Process { StartInfo = info };
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is null)
+                return;
+
+            output.Append(e.Data).Append('\n');
+
+            // A model is thousands of value lines that say nothing about progress.
+            if (!e.Data.StartsWith("v ", StringComparison.Ordinal))
+                SolverLog.Write(e.Data);
+        };
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data is not null)
+                SolverLog.Write(e.Data);
+        };
+        process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         var timedOut = !process.WaitForExit(timeLimit == Timeout.InfiniteTimeSpan
             ? -1
             : (int)Math.Ceiling(timeLimit.TotalMilliseconds));
@@ -51,9 +73,9 @@ public static class ExternalTool
         if (timedOut)
             process.Kill(true);
 
+        // Without a timeout this also waits for the last output line to be handled.
         process.WaitForExit();
-        Task.WaitAll(output, error);
 
-        return new ToolResult(timedOut ? -1 : process.ExitCode, output.Result, timedOut);
+        return new ToolResult(timedOut ? -1 : process.ExitCode, output.ToString(), timedOut);
     }
 }

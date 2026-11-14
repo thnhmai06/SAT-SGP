@@ -13,9 +13,10 @@ internal abstract record Command
                                 Usage:
                                   sgp                                          open the interactive form
                                   sgp solve <g> <p> <w> [cp|ilp|sat ...] [--timeout S]
+                                  sgp solve <list-file> [cp|ilp|sat ...] [--timeout S]
                                   sgp capacity <out-dir> [cp|ilp|sat ...] [--timeout S] [--parallel N]
 
-                                solve     solves one instance (g groups of p players, w weeks) and prints the metrics of each solver.
+                                solve     solves one instance (g groups of p players, w weeks), or each g-p-w line of a file, and prints the metrics of each solver.
                                 capacity  sweeps weeks for every group/size pair to find the most each solver manages; continues a saved run in <out-dir>.
                                 --timeout S is whole seconds per run; 0 or less means no limit.
                                 Defaults: all solvers, --timeout 300, --parallel 1 (more than 1 disturbs the timings).
@@ -46,10 +47,16 @@ internal abstract record Command
     {
         var (positional, options) = Split(args);
 
-        if (positional.Count < 3)
-            throw new FormatException("solve needs <g> <p> <w>.");
+        var listed = positional.Count >= 1 && File.Exists(positional[0]);
 
-        var command = new Solve(Parse(positional[0], positional[1], positional[2]), Names(positional.Skip(3)),
+        if (!listed && positional.Count < 3)
+            throw new FormatException("solve needs <g> <p> <w> or <list-file>.");
+
+        List<Instance> instances = listed
+            ? [.. File.ReadLines(positional[0]).Select(line => line.Trim()).Where(line => line.Length > 0)
+                .Select(ParseLine)]
+            : [Parse(positional[0], positional[1], positional[2])];
+        var command = new Solve(instances, Names(positional.Skip(listed ? 1 : 3)),
             Option(options, "timeout", DefaultTimeoutSeconds, Seconds));
 
         return NoOtherOptions(options, command);
@@ -123,6 +130,16 @@ internal abstract record Command
         return new Instance(Int(groups), Int(size), Int(weeks));
     }
 
+    // One instance of a list file, written g-p-w.
+    private static Instance ParseLine(string line)
+    {
+        var parts = line.Split('-');
+
+        return parts.Length == 3
+            ? Parse(parts[0], parts[1], parts[2])
+            : throw new FormatException($"'{line}' is not g-p-w.");
+    }
+
     private static int Int(string text)
     {
         return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
@@ -130,8 +147,9 @@ internal abstract record Command
             : throw new FormatException($"'{text}' is not a positive whole number.");
     }
 
-    /// <summary>Solve one instance with some solvers and report the metrics of each run.</summary>
-    public sealed record Solve(Instance Instance, IReadOnlyList<string> Solvers, int TimeoutSeconds) : Command;
+    /// <summary>Solve instances one after the other with some solvers and report the metrics of each run.</summary>
+    public sealed record Solve(IReadOnlyList<Instance> Instances, IReadOnlyList<string> Solvers, int TimeoutSeconds)
+        : Command;
 
     /// <summary>Sweep the grid to find the largest weeks each solver manages.</summary>
     public sealed record Capacity(string OutDir, IReadOnlyList<string> Solvers, int TimeoutSeconds, int Parallelism)

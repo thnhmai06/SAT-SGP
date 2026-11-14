@@ -7,28 +7,33 @@ namespace SGP.Solvers.Sat;
 
 public class SatEncoderTests
 {
-    private static int Schedules(int groups, int size, int weeks, bool orderWeeks)
+    // The variable counts of Table 10 of Kieu, Nguyen and To.
+    [Theory]
+    [InlineData(3, 2, 2, 63)]
+    [InlineData(4, 3, 3, 384)]
+    [InlineData(5, 5, 6, 3500)]
+    [InlineData(9, 9, 10, 62694)]
+    public void Encode_HasThePaperVariableCount(int groups, int size, int weeks, int expected)
     {
-        var layout = new Layout(new Instance(groups, size, weeks));
-        var encoded = SatEncoder.Encode(layout, orderWeeks);
-        var variables = new List<int>();
-
-        for (var t = 1; t < weeks; t++)
-        for (var i = 0; i < layout.Players; i++)
-        for (var k = 0; k < groups; k++)
-            variables.Add(encoded.Groups[t, i, k]);
-
-        return ModelCounter.Count(encoded.Cnf, variables);
+        SatEncoder.Encode(new Layout(new Instance(groups, size, weeks))).Cnf.Variables.Should().Be(expected);
     }
 
-    // The counts are from section 7.1 of the design: rules 1 to 4 leave 8 schedules of 3-3-4 and 3936 of 4-3-4, rule 5 halves them or better.
     [Theory]
-    [InlineData(3, 3, 4, false, 8)]
-    [InlineData(3, 3, 4, true, 4)]
-    [InlineData(4, 3, 4, false, 3936)]
-    [InlineData(4, 3, 4, true, 1968)]
-    public void Encode_CountsSchedulesOfTheDesign(int groups, int size, int weeks, bool orderWeeks, int expected)
+    [InlineData(2, 2, 3, true)]
+    [InlineData(3, 3, 4, true)]
+    [InlineData(2, 3, 2, false)]
+    [InlineData(3, 3, 5, false)]
+    public void Encode_HasASchedulePreciselyWhenOneExists(int groups, int size, int weeks, bool exists)
     {
-        Schedules(groups, size, weeks, orderWeeks).Should().Be(expected);
+        var layout = new Layout(new Instance(groups, size, weeks));
+        var encoded = SatEncoder.Encode(layout);
+        var variables = new List<int>();
+
+        for (var l = 0; l < weeks; l++)
+        for (var i = 0; i < layout.Players; i++)
+        for (var k = 0; k < groups; k++)
+            variables.Add(encoded.Groups[l, i, k]);
+
+        (ModelCounter.Count(encoded.Cnf, variables) > 0).Should().Be(exists);
     }
 }

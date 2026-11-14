@@ -3,8 +3,9 @@ using SGP.Domain;
 namespace SGP.Solvers.Common;
 
 /// <summary>
-///     The numbers every model of an instance shares. Players, groups and weeks are counted from 0, and week 0 is
-///     fixed as the groups of consecutive players: <c>{0..p-1} {p..2p-1} ...</c>.
+///     The numbers and the fixed placements every model of an instance shares, after Kieu, Nguyen and To. Players,
+///     groups and weeks are counted from 0. Week 0 is the groups of consecutive players <c>{0..p-1} {p..2p-1} ...</c>
+///     (SB1), and from week 1 on player <c>i &lt; min(g, p)</c> is in group <c>i</c> (SB2).
 /// </summary>
 public readonly record struct Layout
 {
@@ -30,39 +31,37 @@ public readonly record struct Layout
     public int Weeks => Instance.Weeks;
 
     /// <summary>
-    ///     The spare meetings: <c>(Players - 1) - Weeks * (GroupSize - 1)</c>, how many players each player never meets. It
-    ///     is negative when the weeks exceed the counting bound.
+    ///     Whether the placements include constraints that are only conjectured to keep a schedule. A model with them
+    ///     that has no schedule proves nothing about the instance.
     /// </summary>
-    public int Spare => Players - 1 - Weeks * (GroupSize - 1);
+    public bool Conjectural => false;
 
     /// <summary>
-    ///     The players who make up the first group of week 1: the first player of each of the first <c>GroupSize</c> groups
-    ///     of week 0, which are <c>0, p, 2p, ...</c>. Only meaningful when there are at least as many groups as players
-    ///     per group.
+    ///     Whether the instance is <c>p-p-(p+1)</c>, where every pair meets exactly once and the constraints of Liu, Löffler
+    ///     and Hofstedt apply.
     /// </summary>
-    public IReadOnlyList<int> Anchors
-    {
-        get
-        {
-            var size = GroupSize;
+    public bool Complete => Groups == GroupSize && Weeks == GroupSize + 1;
 
-            return [.. Enumerable.Range(0, size).Select(k => k * size)];
-        }
+    /// <summary>Gets the group a player is fixed to in a week, or <see langword="null" /> when the model chooses it.</summary>
+    public int? Fixed(int week, int player)
+    {
+        if (week == 0)
+            return player / GroupSize;
+
+        if (player < Math.Min(Groups, GroupSize))
+            return player;
+
+        // Liu C9: in week 1 of p-p-(p+1), player j is in group j mod p.
+        return Complete && week == 1 ? player % GroupSize : null;
     }
 
-    /// <summary>The count of players who are placed in the group of their own number after week 0: <c>min(g, p)</c>.</summary>
-    public int PinnedPlayers => Math.Min(Groups, GroupSize);
-
-    /// <summary>Gets the group of a player in week 0.</summary>
-    public int FirstWeekGroup(int player)
+    /// <summary>
+    ///     Checks whether a player is in a different group every week from week 1 on (Liu C8). It holds for every player
+    ///     from <c>p</c> on in <c>p-p-(p+1)</c>, who must meet each of the players fixed to groups <c>0..p-1</c> once.
+    /// </summary>
+    public bool Distinct(int player)
     {
-        return player / GroupSize;
-    }
-
-    /// <summary>Checks whether two different players share a group in week 0, so they may never meet again.</summary>
-    public bool MetInFirstWeek(int a, int b)
-    {
-        return FirstWeekGroup(a) == FirstWeekGroup(b);
+        return Complete && player >= GroupSize;
     }
 
     /// <summary>The first week as the group of every player.</summary>

@@ -37,4 +37,16 @@ public sealed class ProcessLauncherRunTests : IDisposable
         File.ReadAllText(Path.Combine(dir, "o")).Trim().Should().Be("out");
         File.ReadAllText(Path.Combine(dir, "e")).Trim().Should().Be("err");
     }
+
+    [Fact]
+    public void Environment_ReachesTheChild()
+    {
+        var spec = new LaunchSpec("/bin/sh", ["-c", "echo $SGP_LOG"],
+            new Dictionary<string, string> { ["SGP_LOG"] = "here" });
+
+        ProcessLauncher.Run(spec, Path.Combine(dir, "o"), Path.Combine(dir, "e"), TimeSpan.FromSeconds(10),
+            TestContext.Current.CancellationToken);
+
+        File.ReadAllText(Path.Combine(dir, "o")).Trim().Should().Be("here");
+    }
 }

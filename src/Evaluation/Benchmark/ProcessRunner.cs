@@ -19,8 +19,13 @@ public sealed class ProcessRunner(
     public RunRecord Run(RunRequest request, CancellationToken cancel = default)
     {
         var instance = request.Instance;
-        var stem = Path.Combine(outDir, request.Solver,
-            $"{instance.Groups}-{instance.GroupSize}-{instance.Weeks}-r{request.Repetition}");
+        var stem = Stem(request);
+        var log = LogFile(request);
+
+        // A resumed run starts a fresh log, so the log shows only this run.
+        if (File.Exists(log))
+            File.Delete(log);
+
         var spec = new LaunchSpec(fileName,
         [
             .. leadingArgs, "worker", request.Solver,
@@ -29,13 +34,27 @@ public sealed class ProcessRunner(
             instance.Weeks.ToString(CultureInfo.InvariantCulture),
             TimeLimit.ToSeconds(request.Timeout).ToString(CultureInfo.InvariantCulture),
             threads.ToString(CultureInfo.InvariantCulture)
-        ]);
+        ], new Dictionary<string, string> { ["SGP_LOG"] = log });
 
         // A run with no limit is never killed for taking long.
         var hardLimit = request.Timeout.IsUnlimited() ? request.Timeout : request.Timeout + (grace ?? Grace);
         var launch = ProcessLauncher.Run(spec, stem + ".out", stem + ".err", hardLimit, cancel);
 
         return Decide(request, launch, File.ReadAllText(stem + ".out"), File.ReadAllText(stem + ".err"));
+    }
+
+    /// <summary>Gets the file a run writes its solver log to while it goes on.</summary>
+    public string LogFile(RunRequest request)
+    {
+        return Path.GetFullPath(Stem(request) + ".log");
+    }
+
+    private string Stem(RunRequest request)
+    {
+        var instance = request.Instance;
+
+        return Path.Combine(outDir, request.Solver,
+            $"{instance.Groups}-{instance.GroupSize}-{instance.Weeks}-r{request.Repetition}");
     }
 
     /// <summary>

@@ -16,35 +16,21 @@ public static partial class CpoOutput
         if (output.Contains("Infeasible problem."))
             return new SolveOutcome(SolveStatus.Unsatisfied);
 
-        var groupOf = new int[layout.Weeks][];
-        groupOf[0] = layout.FirstWeek();
+        // A fixed variable may be left out of the printed solution, so it starts at its fixed group.
+        var groupOf = new int?[layout.Weeks][];
 
-        for (var t = 1; t < layout.Weeks; t++)
-            groupOf[t] = new int[layout.Players];
-
-        var seen = 0;
+        for (var l = 0; l < layout.Weeks; l++)
+            groupOf[l] = [.. Enumerable.Range(0, layout.Players).Select(i => layout.Fixed(l, i))];
 
         foreach (Match line in Assignment().Matches(output))
-        {
             groupOf[int.Parse(line.Groups[2].Value)][int.Parse(line.Groups[1].Value)] = int.Parse(line.Groups[3].Value);
-            seen++;
-        }
 
-        foreach (Match line in Pair().Matches(output))
-        {
-            groupOf[int.Parse(line.Groups[1].Value)][int.Parse(line.Groups[4].Value)] = int.Parse(line.Groups[2].Value);
-            seen++;
-        }
-
-        if (seen != layout.Players * (layout.Weeks - 1))
+        if (groupOf.Any(week => week.Any(group => group is null)))
             return new SolveOutcome(SolveStatus.Unknown);
 
-        return new SolveOutcome(SolveStatus.Satisfied, Schedule.ToMatch(Schedule.Rounds(layout, groupOf)));
+        return new SolveOutcome(SolveStatus.Satisfied, Schedule.ToMatch(Schedule.Rounds(layout, [.. groupOf.Select(week => week.Select(group => group!.Value).ToArray())])));
     }
 
     [GeneratedRegex(@"^X(\d+)_(\d+) = intVar\((\d+)\);", RegexOptions.Multiline)]
     private static partial Regex Assignment();
-
-    [GeneratedRegex(@"^Y(\d+)_(\d+)_(\d+) = intVar\((\d+)\);", RegexOptions.Multiline)]
-    private static partial Regex Pair();
 }

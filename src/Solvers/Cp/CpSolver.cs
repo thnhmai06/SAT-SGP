@@ -54,7 +54,12 @@ public sealed class CpSolver : ISolver
             // The tool's own limit does not cover reading the model, so it is killed a little later as a safety net.
             var result = ExternalTool.Run(tool, commands, unlimited ? timeLimit : TimeSpan.FromSeconds(seconds + 2));
 
-            return result.TimedOut ? new SolveOutcome(SolveStatus.Unknown) : CpoOutput.Read(result.Output, layout);
+            var outcome = result.TimedOut ? new SolveOutcome(SolveStatus.Unknown) : CpoOutput.Read(result.Output, layout);
+
+            // Conjectured placements may cut away every schedule, so their lack of one proves nothing.
+            return outcome.Status == SolveStatus.Unsatisfied && layout.Conjectural
+                ? new SolveOutcome(SolveStatus.Unknown)
+                : outcome;
         }
 
         public void Dispose()

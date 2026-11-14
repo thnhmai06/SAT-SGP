@@ -21,7 +21,7 @@ bằng checker độc lập về ba điều kiện của bài toán.
 | `wall_s`      | Thời gian thực của cả tiến trình, do chương trình đo                                                                                                          |
 | `overhead_s`  | `wall_s` trừ `total_s`: khởi động runtime, nạp license, đọc ghi file                                                                                          |
 | `peak_rss_mb` | Bộ nhớ thường trú cao nhất của cả cây tiến trình (tiến trình con và mọi tiến trình do nó sinh ra)                                                             |
-| `detail`      | Giải thích ngắn khi kết quả không phải SAT hoặc UNSAT. Nếu solver trả được lịch gần hợp lệ thì ghi số lần gặp lặp, ví dụ `best schedule repeats 135 meetings` |
+| `detail`      | Giải thích ngắn khi kết quả không phải SAT hoặc UNSAT                                                                                                         |
 
 Giới hạn thời gian áp cho `prep_s` cộng `solve_s`: solver chỉ nhận phần thời gian còn lại sau khi dựng mô hình. Tiến
 trình bị kill khi vượt giới hạn thêm 30 giây. Bộ nhớ được lấy mẫu mỗi 5 ms trong 200 ms đầu và mỗi 50 ms sau đó, nên một

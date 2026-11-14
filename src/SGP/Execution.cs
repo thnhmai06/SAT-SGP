@@ -18,18 +18,52 @@ internal static class Execution
         return 0;
     }
 
-    /// <summary>Solves one instance with each solver and writes a table of what each run measured.</summary>
+    /// <summary>
+    ///     Solves each instance with each solver while a live view shows the run going on, then writes a table of what
+    ///     each run measured.
+    /// </summary>
     public static int Solve(Command.Solve command, TextWriter output, CancellationToken cancel)
     {
         var dir = Path.Combine(Path.GetTempPath(), "sgp-solve-" + Guid.NewGuid().ToString("N"));
         var runner = Runner(dir, 1);
+        var view = new LiveView(output);
+        var results = new List<(Domain.Instance Instance, IReadOnlyList<RunRecord> Records)>();
+        var limit = TimeLimit.FromSeconds(command.TimeoutSeconds);
 
         try
         {
-            var runs = command.Solvers.Select(s =>
-                runner.Run(new RunRequest(s, command.Instance, 1, TimeLimit.FromSeconds(command.TimeoutSeconds)),
-                    cancel)).ToList();
-            var records = Verdicts.Reconcile(runs);
+            foreach (var (instance, index) in command.Instances.Select((instance, index) => (instance, index)))
+            {
+                var runs = new List<RunRecord>();
+
+                foreach (var (solver, number) in command.Solvers.Select((solver, number) => (solver, number)))
+                {
+                    var request = new RunRequest(solver, instance, 1, limit);
+                    var title = $"[{index + 1}/{command.Instances.Count}] {Name(instance)}  " +
+                                $"solver {solver} ({number + 1}/{command.Solvers.Count})";
+                    runs.Add(view.Show(title, limit, runner.LogFile(request), () => runner.Run(request, cancel)));
+                }
+
+                results.Add((instance, Verdicts.Reconcile(runs)));
+            }
+        }
+        finally
+        {
+            // Whatever finished is reported, also when the user stopped the rest.
+            Report(results, command.Instances.Count > 1, output);
+            Directory.Delete(dir, true);
+        }
+
+        return 0;
+    }
+
+    private static void Report(List<(Domain.Instance Instance, IReadOnlyList<RunRecord> Records)> results,
+        bool headed, TextWriter output)
+    {
+        foreach (var (instance, records) in results)
+        {
+            if (headed)
+                output.WriteLine($"== {Name(instance)}");
 
             foreach (var line in Table(records))
                 output.WriteLine(line);
@@ -45,12 +79,14 @@ internal static class Execution
                     output.WriteLine(line);
             }
 
-            return 0;
+            if (headed)
+                output.WriteLine();
         }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+    }
+
+    private static string Name(Domain.Instance instance)
+    {
+        return $"{instance.Groups}-{instance.GroupSize}-{instance.Weeks}";
     }
 
     /// <summary>Sweeps the grid, writing a line for each run, and leaves the CSV files in the output folder.</summary>

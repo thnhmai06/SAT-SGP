@@ -12,11 +12,12 @@ internal sealed record KissatResult(SolveStatus Status, bool[] Values);
 internal static class Kissat
 {
     /// <summary>
-    ///     Solves a formula, written to <paramref name="path" />, within a time limit. Kissat writes a DRAT proof to
-    ///     <paramref name="proofPath" /> (overwritten), which only means something when the answer is unsatisfiable.
+    ///     Solves a formula, written to <paramref name="path" />, within a time limit.
     /// </summary>
-    public static KissatResult Run(string program, Cnf cnf, string path, string proofPath, TimeSpan timeLimit)
+    public static KissatResult Run(string program, Cnf cnf, string path, TimeSpan timeLimit)
     {
+        SolverLog.Write("writing the formula for Kissat");
+
         using (var writer = new StreamWriter(path))
         {
             cnf.Write(writer);
@@ -24,7 +25,7 @@ internal static class Kissat
 
         var seconds = timeLimit == Timeout.InfiniteTimeSpan ? 0 : (int)Math.Ceiling(timeLimit.TotalSeconds);
         string[] args =
-            seconds > 0 ? ["-q", "-f", $"--time={seconds}", path, proofPath] : ["-q", "-f", path, proofPath];
+            seconds > 0 ? ["-f", $"--time={seconds}", path] : ["-f", path];
         // Kissat stops itself at the limit, the kill is only for a run that overshoots.
         var kill = seconds > 0 ? TimeSpan.FromSeconds(seconds + 2) : Timeout.InfiniteTimeSpan;
         var result = ExternalTool.Run(program, args, kill);

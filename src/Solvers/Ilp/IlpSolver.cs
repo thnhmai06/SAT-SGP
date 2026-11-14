@@ -4,7 +4,7 @@ using SGP.Solvers.Contracts;
 
 namespace SGP.Solvers.Ilp;
 
-/// <summary>Solves with Gurobi, using pair variables and a penalty for repeated meetings.</summary>
+/// <summary>Solves with Gurobi, on the NSE constraints as a feasibility model.</summary>
 public sealed class IlpSolver : ISolver
 {
     /// <inheritdoc />
@@ -21,6 +21,6 @@ public sealed class IlpSolver : ISolver
     /// <inheritdoc />
     public ISolverModel Build(Instance instance, int threads)
     {
-        return new PairModel(instance, threads);
+        return new NseModel(instance, threads);
     }
 }

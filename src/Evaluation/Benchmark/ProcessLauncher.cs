@@ -2,8 +2,11 @@ using System.Diagnostics;
 
 namespace SGP.Evaluation.Benchmark;
 
-/// <summary>A program and its arguments.</summary>
-public sealed record LaunchSpec(string FileName, IReadOnlyList<string> Args);
+/// <summary>A program, its arguments and the environment variables it gets on top of the harness's own.</summary>
+public sealed record LaunchSpec(
+    string FileName,
+    IReadOnlyList<string> Args,
+    IReadOnlyDictionary<string, string>? Environment = null);
 
 /// <summary>What the launcher saw of a finished process.</summary>
 /// <param name="ExitCode">The exit code, or -1 when the process was killed.</param>
@@ -61,6 +64,9 @@ public static class ProcessLauncher
 
         foreach (var arg in spec.Args)
             info.ArgumentList.Add(arg);
+
+        foreach (var (name, value) in spec.Environment ?? new Dictionary<string, string>())
+            info.Environment[name] = value;
 
         info.Environment["SGP_OUT"] = outFile;
         info.Environment["SGP_ERR"] = errFile;

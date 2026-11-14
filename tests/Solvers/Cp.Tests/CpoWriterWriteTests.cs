@@ -8,26 +8,34 @@ namespace SGP.Solvers.Cp;
 public class CpoWriterWriteTests
 {
     [Fact]
-    public void ZeroSpare_EveryUnmetPairMeetsExactlyOnce()
+    public void EveryPairMeetsAtMostOnceOverAllWeeks()
     {
-        var model = CpoWriter.Write(new Layout(new Instance(2, 2, 3)));
-
-        model.Should().Contain("sum([(X0_1==X2_1),(X0_2==X2_2)]) == 1;");
-        model.Should().NotContain("X0_1==X1_1");
+        CpoWriter.Write(new Layout(new Instance(2, 2, 3))).Should()
+            .Contain("sum([(X0_0==X2_0),(X0_1==X2_1),(X0_2==X2_2)]) <= 1;");
     }
 
     [Fact]
-    public void SomeSpare_PairsMeetAtMostOnce()
+    public void FixedPlacementsAreSingleValueDomains()
     {
-        CpoWriter.Write(new Layout(new Instance(4, 3, 2))).Should().Contain("<= 1;").And.NotContain("== 1;");
+        var model = CpoWriter.Write(new Layout(new Instance(3, 2, 3)));
+
+        model.Should().Contain("X3_0 = intVar(1..1);");
+        model.Should().Contain("X1_2 = intVar(1..1);");
+        model.Should().Contain("X2_2 = intVar(0..2);");
     }
 
     [Fact]
-    public void EveryWeekFillsGroupsAndSeparatesWeekZeroGroups()
+    public void EveryWeekFillsEveryGroup()
     {
-        var model = CpoWriter.Write(new Layout(new Instance(3, 3, 3)));
+        CpoWriter.Write(new Layout(new Instance(3, 3, 3))).Should().Contain("distribute([3,3,3],[0,1,2],[X0_2,");
+    }
 
-        model.Should().Contain("distribute([3,3,3],[0,1,2],[X0_2,");
-        model.Should().Contain("allDiff([X3_1,X4_1,X5_1]);");
+    [Fact]
+    public void CompleteInstance_LaterPlayersChangeGroupEveryWeek()
+    {
+        var model = CpoWriter.Write(new Layout(new Instance(3, 3, 4)));
+
+        model.Should().Contain("allDiff([X3_1,X3_2,X3_3]);");
+        model.Should().NotContain("allDiff([X2_1");
     }
 }

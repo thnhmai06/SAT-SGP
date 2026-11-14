@@ -3,148 +3,119 @@ using SGP.Solvers.Common;
 namespace SGP.Solvers.Sat;
 
 /// <summary>
-///     Turns a layout into a formula. Week 0 is fixed, so only weeks 1 and later have variables: <c>G[i,k,t]</c> (player
-///     <c>i</c> is in group <c>k</c>) and <c>M[i,j,t]</c> (players <c>i</c> and <c>j</c> share a group), the latter only
-///     for
-///     pairs that did not share a group in week 0.
+///     Turns a layout into the NSE formula of Kieu, Nguyen and To: <c>G[l,i,k]</c> says player <c>i</c> is in group
+///     <c>k</c> in week <c>l</c>, with clauses (1) to (12) of the paper in that order, then constraints C8 and C9 of
+///     Liu, Löffler and Hofstedt on <c>p-p-(p+1)</c>.
 /// </summary>
 internal static class SatEncoder
 {
-    /// <summary>
-    ///     Encodes the layout. Symmetry is broken by fixing week 0, group labels, the first group of week 1, and free group
-    ///     order, and also by ordering the weeks when <paramref name="orderWeeks" /> is set.
-    /// </summary>
-    public static Encoded Encode(Layout layout, bool orderWeeks)
+    /// <summary>Encodes the layout.</summary>
+    public static Encoded Encode(Layout layout)
     {
-        var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
+        var (n, g, w) = (layout.Players, layout.Groups, layout.Weeks);
         var cnf = new Cnf();
         var group = new int[w, n, g];
 
-        // Two players of a group of p must go to p different groups next week, so p > g leaves no schedule.
-        if (w >= 2 && p > g)
-        {
-            cnf.Add([]);
+        for (var l = 0; l < w; l++)
+        for (var i = 0; i < n; i++)
+        for (var k = 0; k < g; k++)
+            group[l, i, k] = cnf.NewVariable();
 
-            return new Encoded(cnf, group);
-        }
+        AddAssignment(cnf, layout, group);
 
-        var meet = new int[w, n, n];
-
-        for (var t = 1; t < w; t++)
-        {
-            for (var i = 0; i < n; i++)
+        // Week 0 is fixed whole by (11), so counting it would add variables and nothing else. One group holds everyone.
+        if (g > 1)
+            for (var l = 1; l < w; l++)
             for (var k = 0; k < g; k++)
-                group[t, i, k] = cnf.NewVariable();
+                Counter.Exactly(cnf, [.. Enumerable.Range(0, n).Select(i => group[l, i, k])], layout.GroupSize);
 
-            for (var i = 0; i < n; i++)
-            for (var j = i + 1; j < n; j++)
-                if (!layout.MetInFirstWeek(i, j))
-                    meet[t, i, j] = meet[t, j, i] = cnf.NewVariable();
-
-            EncodeWeek(cnf, layout, group, meet, t);
-        }
-
-        EncodeMeetings(cnf, layout, meet);
-        BreakSymmetry(cnf, layout, group, orderWeeks);
+        AddPairings(cnf, layout, group);
+        AddFixed(cnf, layout, group);
+        AddDistinct(cnf, layout, group);
 
         return new Encoded(cnf, group);
     }
 
-    private static void EncodeWeek(Cnf cnf, Layout layout, int[,,] group, int[,,] meet, int t)
+    // (1): each player is in exactly one group each week, as at least one and pairwise at most one.
+    private static void AddAssignment(Cnf cnf, Layout layout, int[,,] group)
     {
-        var (n, g, p) = (layout.Players, layout.Groups, layout.GroupSize);
+        var g = layout.Groups;
 
-        for (var i = 0; i < n; i++)
+        for (var l = 0; l < layout.Weeks; l++)
+        for (var i = 0; i < layout.Players; i++)
         {
-            var own = Enumerable.Range(0, g).Select(k => group[t, i, k]).ToArray();
-            cnf.Add(own);
-            Cardinality.AtMost(cnf, own, 1);
+            cnf.Add([.. Enumerable.Range(0, g).Select(k => group[l, i, k])]);
+
+            for (var a = 0; a < g; a++)
+            for (var b = a + 1; b < g; b++)
+                cnf.Add([-group[l, i, a], -group[l, i, b]]);
         }
-
-        for (var k = 0; k < g; k++)
-            Cardinality.AtMost(cnf, Enumerable.Range(0, n).Select(i => group[t, i, k]).ToArray(), p);
-
-        for (var i = 0; i < n; i++)
-        for (var j = i + 1; j < n; j++)
-        for (var k = 0; k < g; k++)
-        {
-            var (a, b) = (group[t, i, k], group[t, j, k]);
-
-            if (layout.MetInFirstWeek(i, j))
-            {
-                cnf.Add([-a, -b]);
-            }
-            else
-            {
-                var m = meet[t, i, j];
-                cnf.Add([-a, -b, m]);
-                cnf.Add([-m, -a, b]);
-                cnf.Add([-m, -b, a]);
-            }
-        }
-
-        // Redundant: each player meets exactly p - 1 others, and the clauses let the solver see it early.
-        for (var i = 0; i < n; i++)
-            Cardinality.Exactly(cnf,
-                Enumerable.Range(0, n).Where(j => j != i && !layout.MetInFirstWeek(i, j)).Select(j => meet[t, i, j])
-                    .ToArray(), p - 1);
     }
 
-    private static void EncodeMeetings(Cnf cnf, Layout layout, int[,,] meet)
+    // (10): two players share a group in at most one week. A clause a fixed placement already satisfies is left out,
+    // and a literal it falsifies is dropped, which keeps the same models with far fewer clauses.
+    private static void AddPairings(Cnf cnf, Layout layout, int[,,] group)
     {
-        var n = layout.Players;
+        var (n, g, w) = (layout.Players, layout.Groups, layout.Weeks);
+        var clause = new List<int>(4);
 
+        for (var l = 0; l < w; l++)
+        for (var m = l + 1; m < w; m++)
+        for (var k = 0; k < g; k++)
+        for (var q = 0; q < g; q++)
         for (var i = 0; i < n; i++)
-        for (var j = i + 1; j < n; j++)
         {
-            if (layout.MetInFirstWeek(i, j))
+            if (Placed(layout, l, i, k) is false || Placed(layout, m, i, q) is false)
                 continue;
 
-            var weeks = Enumerable.Range(1, layout.Weeks - 1).Select(t => meet[t, i, j]).ToArray();
-            Cardinality.AtMost(cnf, weeks, 1);
+            for (var j = i + 1; j < n; j++)
+            {
+                if (Placed(layout, l, j, k) is false || Placed(layout, m, j, q) is false)
+                    continue;
 
-            // No spare meeting, so every pair must meet.
-            if (layout.Spare == 0)
-                cnf.Add(weeks);
+                clause.Clear();
+                AddUnlessTrue(clause, layout, group, l, i, k);
+                AddUnlessTrue(clause, layout, group, l, j, k);
+                AddUnlessTrue(clause, layout, group, m, i, q);
+                AddUnlessTrue(clause, layout, group, m, j, q);
+                cnf.Add([.. clause]);
+            }
         }
     }
 
-    private static void BreakSymmetry(Cnf cnf, Layout layout, int[,,] group, bool orderWeeks)
+    // (11), (12) and any other fixed placement, as unit clauses.
+    private static void AddFixed(Cnf cnf, Layout layout, int[,,] group)
     {
-        var (n, g, p, w) = (layout.Players, layout.Groups, layout.GroupSize, layout.Weeks);
+        for (var l = 0; l < layout.Weeks; l++)
+        for (var i = 0; i < layout.Players; i++)
+            if (layout.Fixed(l, i) is { } k)
+                cnf.Add([group[l, i, k]]);
+    }
 
-        for (var t = 1; t < w; t++)
+    // Liu C8: a player in a different group every week from week 1 on.
+    private static void AddDistinct(Cnf cnf, Layout layout, int[,,] group)
+    {
+        for (var i = 0; i < layout.Players; i++)
         {
-            for (var i = 0; i < layout.PinnedPlayers; i++)
-                cnf.Add([group[t, i, i]]);
+            if (!layout.Distinct(i))
+                continue;
 
-            // Free groups p..g-1 are ordered by their smallest player, which starts at the group number.
-            for (var k = p; k < g; k++)
-            for (var j = 0; j < n; j++)
-            {
-                if (j < k)
-                    cnf.Add([-group[t, j, k]]);
-
-                if (k + 1 < g)
-                    cnf.Add([-group[t, j, k + 1], .. Enumerable.Range(0, j).Select(s => group[t, s, k])]);
-            }
+            for (var l = 1; l < layout.Weeks; l++)
+            for (var m = l + 1; m < layout.Weeks; m++)
+            for (var k = 0; k < layout.Groups; k++)
+                cnf.Add([-group[l, i, k], -group[m, i, k]]);
         }
+    }
 
-        if (w < 2)
-            return;
+    // Whether a fixed placement decides G[l,i,k], or null when the solver chooses it.
+    private static bool? Placed(Layout layout, int l, int i, int k)
+    {
+        return layout.Fixed(l, i) is { } fixedGroup ? fixedGroup == k : null;
+    }
 
-        var anchors = layout.Anchors;
-
-        for (var j = 0; j < n; j++)
-            cnf.Add([anchors.Contains(j) ? group[1, j, 0] : -group[1, j, 0]]);
-
-        if (!orderWeeks)
-            return;
-
-        // Rule 5: the smallest new partner of player 0 (from p on) grows with the week, so a partner j in week t + 1
-        // needs a smaller one in week t.
-        for (var t = 1; t + 1 < w; t++)
-        for (var j = p; j < n; j++)
-            cnf.Add([-group[t + 1, j, 0], .. Enumerable.Range(p, j - p).Select(s => group[t, s, 0])]);
+    private static void AddUnlessTrue(List<int> clause, Layout layout, int[,,] group, int l, int i, int k)
+    {
+        if (Placed(layout, l, i, k) is not true)
+            clause.Add(-group[l, i, k]);
     }
 }

@@ -32,23 +32,6 @@ public class IlpSolverSolveTests
         return model.Solve(limit);
     }
 
-    // The number of meetings beyond the first, summed over all pairs.
-    private static int Repeats(Match match)
-    {
-        return match.Rounds
-            .SelectMany(round => round.Groups)
-            .SelectMany(group =>
-            {
-                var ids = group.Players.Select(player => player.Id).Order().ToArray();
-
-                return from i in Enumerable.Range(0, ids.Length)
-                    from j in Enumerable.Range(i + 1, ids.Length - i - 1)
-                    select (ids[i], ids[j]);
-            })
-            .GroupBy(pair => pair)
-            .Sum(pair => pair.Count() - 1);
-    }
-
     [Theory]
     [InlineData(1, 2, 1)]
     [InlineData(2, 2, 3)]
@@ -81,21 +64,7 @@ public class IlpSolverSolveTests
         var outcome = Solve(new Instance(groups, size, weeks), TimeSpan.FromSeconds(60));
 
         outcome.Status.Should().Be(SolveStatus.Unsatisfied);
-
-        // Past the counting bound the best schedule is kept, but it is never a valid one.
-        if (outcome.Match is not null)
-            outcome.Match.Validate().Should().BeFalse();
-    }
-
-    [Fact]
-    public void RepeatsNeeded_UnsatisfiedWithTheBestScheduleThatBreaksTheRules()
-    {
-        // 3-3-5 is past the counting bound, so every plan repeats a meeting.
-        var outcome = Solve(new Instance(3, 3, 5), TimeSpan.FromSeconds(60));
-
-        outcome.Status.Should().Be(SolveStatus.Unsatisfied);
-        outcome.Match!.Validate().Should().BeFalse();
-        Repeats(outcome.Match).Should().Be(9);
+        outcome.Match.Should().BeNull();
     }
 
     [Fact]

@@ -11,23 +11,13 @@ solver nào thiếu công cụ thì kết thúc ở trạng thái `ERROR` với 
 | Solver | Công cụ                                                              | Cách chương trình tìm                                                                                                |
 |--------|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | `sat`  | Kissat 4.0.4                                                         | Biến môi trường `SGP_KISSAT`, mặc định tên `kissat` trên `PATH`                                                      |
-| `sat`  | drat-trim                                                            | Biến môi trường `SGP_DRAT_TRIM`, mặc định tên `drat-trim` trên `PATH`                                                |
 | `cp`   | IBM ILOG CPLEX Optimization Studio 22.2 (chương trình `cpoptimizer`) | Biến môi trường `SGP_CPOPTIMIZER`, mặc định `/opt/ibm/ILOG/CPLEX_Studio222/cpoptimizer/bin/x86-64_linux/cpoptimizer` |
 | `ilp`  | Gurobi 13.0.3                                                        | Gói NuGet `Gurobi.Optimizer`, đã gồm thư viện native cho Linux                                                       |
 
 Gurobi cần license. Đặt file `gurobi.lic` ở thư mục home hoặc trỏ biến `GRB_LICENSE_FILE` tới nó. Giấy phép học thuật
 loại WLS cần kết nối mạng khi khởi động. CP Optimizer là bản đầy đủ, không giới hạn số biến.
 
-Kissat có sẵn trong kho gói của nhiều bản phân phối Linux. drat-trim chưa có gói, nên build từ nguồn bằng gcc:
-
-```sh
-git clone https://github.com/marijnheule/drat-trim
-cd drat-trim
-gcc -O2 -o drat-trim drat-trim.c
-cp drat-trim ~/.local/bin/
-```
-
-Không thêm cờ `-std=c99`, vì mã dùng `getc_unlocked` cần dialect mặc định của gcc.
+Kissat có sẵn trong kho gói của nhiều bản phân phối Linux.
 
 ## Chạy một instance
 
@@ -38,9 +28,18 @@ giây mỗi solver:
 dotnet run -c Release --project src/SGP -- solve 4 3 5 --timeout 60
 ```
 
-Thêm tên solver (`cp`, `ilp`, `sat`) sau ba số để chỉ chạy các solver đó. Nếu một solver tìm ra lịch, chương trình in
-lịch ngay dưới bảng. Nếu solver chỉ có lịch gần hợp lệ, dòng tiêu đề của lịch ghi số lần gặp lặp. Giới hạn `--timeout 0`
-nghĩa là không giới hạn. Chạy `sgp` không tham số trong terminal sẽ mở form nhập tương tác.
+Thêm tên solver (`cp`, `ilp`, `sat`) sau ba số để chỉ chạy các solver đó. Trong lúc chạy, một khung cố định ở cuối
+terminal cho biết instance, solver đang chạy, thời gian đã trôi qua và các dòng cuối trong log của solver (Kissat, CP
+Optimizer hoặc Gurobi). Lệnh `capacity` không có khung này, nhưng giữ log đầy đủ của mỗi lần chạy ở file `.log` trong thư mục `runs`. Khi chạy xong,
+chương trình xóa khung và in bảng kết quả; nếu một solver tìm ra lịch, lịch được in ngay dưới bảng. Khi đầu ra được
+chuyển hướng vào file, khung không hiện và chỉ có kết quả. Giới hạn `--timeout 0` nghĩa là không giới hạn.
+
+Thay ba số bằng đường dẫn tới một file, mỗi dòng một instance dạng `g-p-w`, để giải lần lượt từng instance. File
+`data/paper-66.txt` chứa 66 instance của Bảng 10 trong bài báo của Kieu, Nguyen và To:
+
+```sh
+dotnet run -c Release --project src/SGP -- solve data/paper-66.txt sat --timeout 600
+``` Chạy `sgp` không tham số trong terminal sẽ mở form nhập tương tác.
 
 ## Quét cả lưới
 

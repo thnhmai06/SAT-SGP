@@ -50,7 +50,7 @@ internal static class Form
                     throw new ArgumentException("Parallel runs must be at least 1.");
 
                 chosen = mode.Value == 0
-                    ? new Command.Solve(new Instance(groups.Value, size.Value, weeks.Value), names, timeout.Value)
+                    ? new Command.Solve([new Instance(groups.Value, size.Value, weeks.Value)], names, timeout.Value)
                     : string.IsNullOrWhiteSpace(outDir.Value)
                         ? throw new ArgumentException("Give an output folder.")
                         : new Command.Capacity(outDir.Value, names, timeout.Value, parallel.Value);
