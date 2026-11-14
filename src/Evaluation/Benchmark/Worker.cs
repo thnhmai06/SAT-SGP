@@ -7,7 +7,10 @@ namespace SGP.Evaluation.Benchmark;
 /// <summary>The child-process side: runs a solver and prints a <see cref="WireReport" />.</summary>
 public static class Worker
 {
-    /// <summary>Builds and solves an instance, timing each phase the same way for every solver.</summary>
+    /// <summary>
+    ///     Builds and solves an instance, timing each phase the same way for every solver. The times reported are CPU
+    ///     time, including that of the solver's child processes; the time limit is real time.
+    /// </summary>
     /// <param name="solver">The solver to run.</param>
     /// <param name="instance">The instance to solve.</param>
     /// <param name="timeLimit">
@@ -20,16 +23,18 @@ public static class Worker
         solver.Initialize();
 
         var start = Stopwatch.GetTimestamp();
+        var cpu = CpuClock.Now();
         using var model = solver.Build(instance, threads);
         var prep = Stopwatch.GetElapsedTime(start);
+        var prepCpu = CpuClock.Now() - cpu;
 
-        start = Stopwatch.GetTimestamp();
+        cpu = CpuClock.Now();
         // The limit is for prep and solve together, so the solver gets only what prep left.
         var left = timeLimit.IsUnlimited() ? timeLimit : prep >= timeLimit ? TimeSpan.Zero : timeLimit - prep;
         var outcome = model.Solve(left);
-        var solve = Stopwatch.GetElapsedTime(start);
+        var solveCpu = CpuClock.Now() - cpu;
 
-        return new WireReport(outcome.Status, prep.Ticks * 100, solve.Ticks * 100,
+        return new WireReport(outcome.Status, prepCpu.Ticks * 100, solveCpu.Ticks * 100,
             outcome.Match is { } match ? ToRounds(match) : []);
     }
 

@@ -15,15 +15,16 @@ bằng checker độc lập về ba điều kiện của bài toán.
 | Chỉ số        | Ý nghĩa                                                                                                                                                       |
 |---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `status`      | Kết luận của chương trình cho lần chạy, xem bảng trạng thái bên dưới                                                                                          |
-| `prep_s`      | Thời gian dựng mô hình, do solver báo. Việc nạp thư viện và kiểm license chạy trước đó, không tính vào số này                                                 |
-| `solve_s`     | Thời gian giải, do solver báo                                                                                                                                 |
-| `total_s`     | `prep_s` cộng `solve_s`. Đây là số dùng để so sánh các solver                                                                                                 |
+| `prep_s`      | CPU time dựng mô hình (user cộng system). Việc nạp thư viện và kiểm license chạy trước đó, không tính vào số này                                              |
+| `solve_s`     | CPU time giải, gồm cả CPU time của tiến trình solver con (Kissat, CP Optimizer)                                                                               |
+| `total_s`     | `prep_s` cộng `solve_s`, đều là CPU time như bài báo đo. Đây là số dùng để so sánh các solver                                                                 |
 | `wall_s`      | Thời gian thực của cả tiến trình, do chương trình đo                                                                                                          |
-| `overhead_s`  | `wall_s` trừ `total_s`: khởi động runtime, nạp license, đọc ghi file                                                                                          |
+| `overhead_s`  | `wall_s` trừ `total_s`: khởi động runtime, nạp license, đọc ghi file, thời gian chờ; có thể âm nhẹ khi solver dùng nhiều hơn một lõi                          |
 | `peak_rss_mb` | Bộ nhớ thường trú cao nhất của cả cây tiến trình (tiến trình con và mọi tiến trình do nó sinh ra)                                                             |
 | `detail`      | Giải thích ngắn khi kết quả không phải SAT hoặc UNSAT                                                                                                         |
 
-Giới hạn thời gian áp cho `prep_s` cộng `solve_s`: solver chỉ nhận phần thời gian còn lại sau khi dựng mô hình. Tiến
+Giới hạn thời gian là thời gian thực, áp cho phần dựng mô hình cộng phần giải: solver chỉ nhận phần thời gian còn lại
+sau khi dựng mô hình. Với một luồng, CPU time và thời gian thực gần bằng nhau. Tiến
 trình bị kill khi vượt giới hạn thêm 30 giây. Bộ nhớ được lấy mẫu mỗi 5 ms trong 200 ms đầu và mỗi 50 ms sau đó, nên một
 tiến trình chỉ sống vài mili giây có thể bị đo thiếu. Trong file `raw.csv` còn có thêm hai cột: bộ nhớ cao nhất của
 riêng một tiến trình trong cây (`peak_rss_max_proc_mb`) và mã thoát (`exit_code`, bằng -1 khi bị kill).

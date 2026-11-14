@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AwesomeAssertions;
 using SGP.Domain;
 using SGP.Solvers.Contracts;
@@ -64,6 +65,22 @@ public class WorkerRunTests
     }
 
     [Fact]
+    public void ChildProcess_CountedInSolveTime()
+    {
+        var report = Worker.Run(new FakeSolver(TimeSpan.Zero, TimeSpan.Zero, _ =>
+        {
+            // A child that keeps a CPU busy for 300 ms, as Kissat would.
+            using var child = Process.Start("/bin/sh",
+                ["-c", "end=$(($(date +%s%N) + 300000000)); while [ $(date +%s%N) -lt $end ]; do :; done"]);
+            child.WaitForExit();
+
+            return new SolveOutcome(SolveStatus.Unknown);
+        }), Instance, TimeSpan.FromSeconds(10), 1);
+
+        report.SolveNanos.Should().BeGreaterThanOrEqualTo(250_000_000);
+    }
+
+    [Fact]
     public void FoundMatch_ReportedAsValidSchedule()
     {
         var p = Enumerable.Range(0, 4).Select(_ => new Player()).ToArray();
@@ -105,14 +122,24 @@ public class WorkerRunTests
 
         public void Initialize()
         {
-            Thread.Sleep(initialize);
+            Spin(initialize);
         }
 
         public ISolverModel Build(Instance instance, int threads)
         {
-            Thread.Sleep(build);
+            Spin(build);
 
             return new Model(solve);
+        }
+
+        // Busy, not asleep: the worker reports CPU time.
+        private static void Spin(TimeSpan time)
+        {
+            var clock = Stopwatch.StartNew();
+
+            while (clock.Elapsed < time)
+            {
+            }
         }
 
         private sealed class Model(Func<TimeSpan, SolveOutcome> solve) : ISolverModel
