@@ -30,16 +30,18 @@ dotnet run -c Release --project src/SGP -- solve 4 3 5 --timeout 60
 
 Thêm tên solver (`cp`, `ilp`, `sat`) sau ba số để chỉ chạy các solver đó. Trong lúc chạy, một khung cố định ở cuối
 terminal cho biết instance, solver đang chạy, thời gian đã trôi qua và các dòng cuối trong log của solver (Kissat, CP
-Optimizer hoặc Gurobi). Khi chạy xong,
-chương trình xóa khung và in bảng kết quả; nếu một solver tìm ra lịch, lịch được in ngay dưới bảng. Khi đầu ra được
-chuyển hướng vào file, khung không hiện và chỉ có kết quả. Giới hạn `--timeout 0` nghĩa là không giới hạn.
+Optimizer hoặc Gurobi). Khi chạy xong, chương trình xóa khung và in bảng kết quả; nếu một solver tìm ra lịch, lịch
+được in ngay dưới bảng. Khi đầu ra được chuyển hướng vào file, khung không hiện và chỉ có kết quả. Giới hạn
+`--timeout 0` nghĩa là không giới hạn. Các cột thời gian là CPU time ([metric.md](metric.md)).
 
 Thay ba số bằng đường dẫn tới một file, mỗi dòng một instance dạng `g-p-w`, để giải lần lượt từng instance. File
 `data/paper-66.txt` chứa 66 instance của Bảng 10 trong bài báo của Kieu, Nguyen và To:
 
 ```sh
-dotnet run -c Release --project src/SGP -- solve data/paper-66.txt sat --timeout 600
-``` Chạy `sgp` không tham số trong terminal sẽ mở form nhập tương tác.
+dotnet run -c Release --project src/SGP -- solve data/paper-66.txt sat --timeout 900
+```
+
+Chạy `sgp` không tham số trong terminal sẽ mở form nhập tương tác.
 
 ## Quét cả lưới
 
@@ -51,7 +53,8 @@ dotnet run -c Release --project src/SGP -- capacity capacity-results --timeout 6
 ```
 
 Khi `--parallel` là 1, lệnh này cũng hiện khung theo dõi như `solve`, và in một dòng kết quả sau mỗi lần chạy. Log đầy
-đủ của mỗi lần chạy được giữ ở file `.log` trong thư mục `runs`. Chạy lại đúng lệnh đó sẽ tiếp tục từ chỗ dừng, miễn là cấu hình giống hệt lần đầu. Mặc định chạy từng lần một. Tăng
+đủ của mỗi lần chạy được giữ ở file `.log` trong thư mục `runs`. Chạy lại đúng lệnh đó sẽ tiếp tục từ chỗ dừng, miễn là
+cấu hình giống hệt lần đầu. Mặc định chạy từng lần một. Tăng
 `--parallel` làm các lần chạy tranh nhau CPU và bộ nhớ, nên các số đo thời gian sẽ lệch, và chương trình cảnh báo như
 vậy khi bạn dùng nó. Các file báo cáo được mô tả ở [metric.md](metric.md).
 

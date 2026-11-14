@@ -8,15 +8,18 @@ buộc "đúng p người mỗi nhóm", và phá đối xứng tĩnh. Đó là l
 án cùng dựa trên một mô hình NSE. Mỗi solver diễn đạt mô hình đó bằng cấu trúc riêng của công cụ, và mỗi solver chỉ có
 một cấu hình: cấu hình nhanh nhất để ra một lịch.
 
-| Hướng | Công cụ          | Cách diễn đạt NSE                                                                    |
-|-------|------------------|--------------------------------------------------------------------------------------|
-| SAT   | Kissat 4.0.4     | Các mệnh đề (1) đến (12) của bài báo, bỏ phần đã đúng sẵn nhờ vị trí cố định (2.4)   |
-| CP    | IBM CP Optimizer | Biến nguyên "nhóm của người i ở tuần l", `distribute` cho cỡ nhóm, search mặc định   |
-| ILP   | Gurobi           | Biến nhị phân x[i,k,l], ràng buộc AND cho cặp gặp nhau, bài khả thi thuần            |
+| Hướng | Công cụ          | Cách diễn đạt NSE                                                                      |
+|-------|------------------|----------------------------------------------------------------------------------------|
+| SAT   | Kissat 4.0.4     | Các mệnh đề (1) đến (12) của bài báo, bỏ phần đã đúng sẵn nhờ vị trí cố định (2.4)     |
+| CP    | IBM CP Optimizer | Biến nguyên "nhóm của người i ở tuần l", `distribute`, `allDiff` gộp, search mặc định  |
+| ILP   | Gurobi           | Biến nhị phân x[i,k,l], ràng buộc AND cho cặp gặp nhau, hàng clique, bài khả thi thuần |
 
 Những phần của bài báo chỉ phục vụ so sánh nghiên cứu bị bỏ: các mã hóa đối chứng (TME, SCE, BINO, ADDER, BDD, CARD),
 việc quét hoán vị thứ tự ràng buộc, Glucose3 và PBLib. Dự án cũng bỏ việc kiểm proof DRAT và lịch gần hợp lệ của mô
 hình cũ, vì không phần nào của bài báo cần đến chúng.
+
+CP và ILP không học mệnh đề như solver SAT, nên ngoài NSE chúng nhận thêm vài hệ quả của (10) viết ở dạng gộp native
+(mục 3.4). Đây là ràng buộc dư thừa, không đổi tập lịch, và chỉ được giữ khi đo thấy nhanh hơn.
 
 ## 1. Bài toán
 
@@ -76,8 +79,9 @@ Mẫu GS2 cho p nguyên tố được sinh như Liu làm: tìm hình vuông Lati
 hàng 1 và "bậc thang" cố định (lớp `Square`, tìm kiếm quay lui). Với p = 13 kết quả trùng đúng Bảng 4 của Liu.
 
 `Layout` gom mọi ràng buộc này thành bốn loại mà ba solver cùng đọc: ô cố định, tập ô khác nhóm nhau (C8, C11, C12,
-C16 và các ràng buộc ở mục 3.4), cặp ô cùng nhóm (C10) và ràng buộc bảng (C13, C14). Khi có ràng buộc phỏng đoán, `Layout.Conjectural` bật, và cả
-ba solver trả Unknown thay vì vô nghiệm, vì ràng buộc phỏng đoán có thể cắt mất mọi lịch.
+C16 và các ràng buộc ở mục 3.4), cặp ô cùng nhóm (C10) và ràng buộc bảng (C13, C14). Khi có ràng buộc phỏng đoán,
+`Layout.Conjectural` bật, và cả ba solver trả Unknown thay vì vô nghiệm, vì ràng buộc phỏng đoán có thể cắt mất mọi
+lịch.
 
 ### 2.4. Lược mệnh đề đã thỏa
 
@@ -97,7 +101,7 @@ giây:
 | 7-7-8    | 1 689 611           | 723 338          | 1,7·10⁶ | S 31,1 s           | S 44,5 s        |
 
 Bản nguyên văn lệch Bảng 10 chưa đến 0,3% ở các ca lớn. Cả hai bản đều không đạt thời gian của bài báo ở 6-6-7 (U 2,7 s)
-và 7-7-8 (S 4,4 s), nên khoảng cách đó không đến từ việc lược (mục 5).
+và 7-7-8 (S 4,4 s), nên khoảng cách đó không đến từ việc lược (mục 5.3).
 
 NSC chỉ sinh cho tuần 2 trở đi, vì tuần 1 đã cố định toàn bộ. Số biến khi đó bằng n·g·w + g(w−1)[p(n−1) − p(p−1)/2],
 khớp mọi dòng Bảng 10 đã kiểm, ví dụ 3-2-2 có 63 biến, 5-5-6 có 3 500 và 9-9-10 có 62 694. Riêng với g = 1 thì một nhóm
@@ -107,7 +111,8 @@ chứa tất cả mọi người, (1) đã đủ và không cần bộ đếm.
 
 ### 3.1. SAT
 
-`SatEncoder` sinh mệnh đề theo đúng thứ tự (1), (2)–(9), (10), (11), (12) rồi C8, và `Counter` là NSC. Mệnh đề (1) gồm
+`SatEncoder` sinh mệnh đề theo thứ tự (1), (2)–(9), (10), rồi các vị trí cố định ((11), (12), C9 và các ô cố định của
+Liu) dưới dạng mệnh đề đơn, rồi các ràng buộc còn lại của `Layout`. `Counter` là NSC. Mệnh đề (1) gồm
 một mệnh đề "ít nhất một" và các mệnh đề cặp "nhiều nhất một". Kissat chạy một luồng với tham số mặc định.
 
 ### 3.2. CP
@@ -158,8 +163,9 @@ giúp CP rõ ở 7-7-8.
 ## 4. Xử lý một instance
 
 Mỗi instance đi qua các bước: dựng mô hình, gọi solver, giải mã, kiểm bằng checker độc lập. Checker kiểm lại ba điều
-kiện trên lịch đầu ra và không dùng lại mã mô hình. Thời gian dựng mô hình được báo riêng với thời gian giải, và giới
-hạn thời gian áp cho cả hai cộng lại. Một solver trả về có lịch, vô nghiệm hoặc chưa kết luận; chương trình còn ghi các
+kiện trên lịch đầu ra và không dùng lại mã mô hình. Thời gian dựng mô hình được báo riêng với thời gian giải, cả hai là
+CPU time như bài báo đo, gồm cả CPU của tiến trình solver con. Giới hạn thời gian là thời gian thực, áp cho cả hai cộng
+lại. Một solver trả về có lịch, vô nghiệm hoặc chưa kết luận; chương trình còn ghi các
 trạng thái lỗi, liệt kê ở [metric.md](metric.md).
 
 Lệnh `solve` nhận một instance hoặc một file danh sách. File `data/paper-66.txt` chứa 66 instance của Bảng 10 trong bài
@@ -167,10 +173,27 @@ báo, để kiểm ứng dụng trên đúng bộ chuẩn của bài.
 
 ## 5. Kết quả
 
-Lần đo này chạy 64 trong 66 instance của Bảng 10, mỗi solver một luồng, giới hạn 30 giây cho mỗi lần chạy, trên Intel
-Core i7-11370H, 15 GB RAM, Kissat 4.0.4, CP Optimizer 22.2 và Gurobi 13.0.3. 11-11-12 và 13-13-14 chưa chạy, vì máy đo chỉ còn
-khoảng 4 GB RAM trống và chưa ước lượng được bộ nhớ của chúng. Chữ S là có lịch, U là vô nghiệm, T là hết giờ; số là giây
-(`total_s`, gồm cả dựng mô hình). Không lần chạy nào cho lịch sai hay kết luận trái với solver khác.
+### 5.1. Cách đo so với bài báo
+
+| | Bài báo | Dự án |
+|---|---|---|
+| Sinh CNF | Python 3.8 | C# / .NET 10 |
+| SAT solver | Kissat 4.0.2 | Kissat 4.0.4 |
+| Máy | Google Cloud, 8 vCPU, 64 GB RAM | Intel Core i7-11370H, 15 GB RAM |
+| Giới hạn | 900 giây | 900 giây (lần đo chính); 30 và 120 giây ở các lần đo sơ bộ dưới đây |
+| Thời gian | CPU time | CPU time từ commit `ac91385`; các lần đo trước đó là thời gian thực |
+| Thứ tự ràng buộc | Thử mọi hoán vị các tập ràng buộc, báo lần chạy tốt nhất cho từng instance | Một thứ tự cố định |
+
+Dòng cuối là khác biệt lớn nhất. Đổi thứ tự các tập mệnh đề không đổi công thức, nhưng đổi đường tìm kiếm của Kissat, và
+thời gian có thể lệch hàng trăm lần. Số trong Bảng 10 là lần chạy may nhất trong nhiều lần thử, không phải thời gian
+của một cấu hình cố định. Bài báo không công bố thứ tự thắng ở từng instance. Với một luồng, CPU time và thời gian thực
+lệch nhau dưới 1% (6-6-7 bằng SAT: 384,6 giây CPU, 386,6 giây thực).
+
+### 5.2. Bộ 66 instance, 30 giây
+
+Đo ở commit `2ace861`, trước khi có ràng buộc phỏng đoán của Liu và các ràng buộc gộp ở mục 3.4, bằng thời gian thực.
+Chạy 64 trong 66 instance; 11-11-12 và 13-13-14 đo riêng ở mục 5.3. Chữ S là có lịch, U là vô nghiệm, T là hết giờ; số
+là giây, gồm cả dựng mô hình. Không lần chạy nào cho lịch sai hay kết luận trái với solver khác.
 
 | Instance | SAT | CP | ILP |
 | --- | --- | --- | --- |
@@ -244,7 +267,9 @@ CP giải nhiều nhất và nhanh nhất ở gần như mọi ca, và là hư�
 sau, ILP chậm hơn một đến hai bậc ở các ca lớn. Mọi ca vô nghiệm của bảng (p > g) đều được cả ba chứng minh trong chưa
 đến 0,2 giây.
 
-Riêng các instance p-p-(p+1), sau khi có đủ ràng buộc của Liu (mục 2.3), đo lại với giới hạn 120 giây:
+### 5.3. Instance p-p-(p+1)
+
+Đo ở commit `a163299`, sau khi có đủ ràng buộc của Liu (mục 2.3), giới hạn 120 giây, thời gian thực:
 
 | Instance | Ràng buộc Liu | SAT | CP | ILP | Bài báo, SAT | Liu, CP |
 |---|---|---|---|---|---|---|
@@ -255,15 +280,14 @@ Riêng các instance p-p-(p+1), sau khi có đủ ràng buộc của Liu (mục 
 | 11-11-12 | + GS2 cố định, C13, C14 | S 41,2 | S 5,8 | T | S 147 | S 62 |
 | 13-13-14 | + GS2 cố định, C13, C14 | T | T | T | T | S 2 563 |
 
-Ràng buộc cho p nguyên tố có tác dụng rõ: 11-11-12 nhanh hơn cả bài báo lẫn Liu. 8-8-9 thì cả ba solver hết giờ dù mô
-hình khớp đúng các ràng buộc Liu dùng; Liu giải nó bằng chiến lược search minDomLB của Choco, nên khác biệt có thể đến
-từ search. SAT 13-13-14 cần 5,6 GB bộ nhớ.
+Ràng buộc cho p nguyên tố có tác dụng rõ: 11-11-12 nhanh hơn cả bài báo lẫn Liu. 8-8-9 và 9-9-10 thì cả ba solver hết
+giờ dù mô hình khớp các ràng buộc Liu dùng. SAT 13-13-14 cần 5,6 GB bộ nhớ.
 
-So với bài báo (giới hạn 600 giây), SAT ở đây hết giờ ở 6-3-8, 6-5-5, 6-5-6, 8-4-8, 9-3-11 và các ca p-p-(p+1) lớn, một
-phần vì giới hạn ngắn hơn 20 lần. Riêng 6-6-7 (bài báo chứng minh vô nghiệm trong 2,7 giây) và 7-7-8 (4,4 giây) chênh
-lệch khó giải thích bằng giới hạn thời gian. Chạy Kissat trực tiếp với giới hạn 300 giây cũng không chứng minh được 6-6-7,
-dù với công thức nguyên văn (mục 2.4). Bài báo không nói rõ đã áp những ràng buộc nào của Liu cho hai ca này, nên nguyên
-nhân chưa được xác định.
+Với giới hạn 900 giây của bài báo, 6-6-7 được chứng minh vô nghiệm: SAT trong 384,6 giây CPU (commit `ac91385`), ILP
+trong 624 giây thời gian thực (commit `a163299`); CP hết giờ. Kết luận này chắc chắn, vì 6-6-7 chỉ dùng C8 và C9, hai
+ràng buộc đã chứng minh. Khoảng cách với 2,7 giây của bài báo chủ yếu đến từ việc bài báo báo lần chạy tốt nhất trên các
+thứ tự ràng buộc (mục 5.1). Một nguyên nhân khác có thể là bài báo dùng bộ ràng buộc Liu khác bản ICAART mà mã cài
+(phụ lục A).
 
 ## 6. Giới hạn
 
@@ -274,7 +298,11 @@ Bài báo đếm 280 mệnh đề cho 3-2-2, còn đếm tay theo công thức c
 không chỉnh công thức để khớp số.
 
 Các ràng buộc phỏng đoán của Liu (mục 2.3) chỉ áp đúng cho các họ Liu đã dùng: p = 8, p = 9 và p nguyên tố từ 11. Các
-p-p-(p+1) khác (ví dụ 10-10-11, 12-12-13) chỉ có C8 và C9.
+p-p-(p+1) khác (ví dụ 10-10-11, 12-12-13) chỉ có C8, C9 và C12. Bài báo trích bản Springer của Liu, bản mã chưa đọc
+được, nên bộ ràng buộc có thể khác bộ bài báo đã dùng.
+
+Các bảng ở mục 5 đo ở các commit khác nhau và với giới hạn khác nhau, nên chỉ so được trong cùng một bảng. Bộ 66
+instance chưa được đo lại với giới hạn 900 giây và CPU time.
 
 ## Phụ lục A. Ràng buộc phỏng đoán của Liu
 
@@ -288,7 +316,7 @@ công thức dưới đây lấy từ bản ICAART.
 |---|---|---|---|
 | C10 | 0 < i < w, s ≤ j < 2s: G[i][j] = G[j−s][i+s] | 9-9-10 | Phỏng đoán "GS_2 đối xứng". Công thức in lệch một chỉ số và mâu thuẫn với C9 (tại i = 1, j = s nó buộc G[1][s] = 2, C9 buộc 1). Ý đúng là G[i][j] = G[j−s+1][i+s−1] |
 | C11 | 0 < i < w, s ≤ j < 2s: G[i][j] ≠ G[i+1][j+1] | 9-9-10 | Quan sát trên 5-5-6 và 7-7-8 rồi áp như phỏng đoán. Công thức in trái với Bảng 4 của chính bài 20 lần; ý của lời văn là AllDifferent trên đường chéo chính của GS_2 |
-| C12 | 1 < i < w, s ≤ j < j′ < n, j mod s = j′ mod s: G[i][j] ≠ G[i][j′] | 9-9-10 | Hệ quả đúng (hai người đã gặp ở tuần 1 không gặp lại). Mô hình NSE đã suy ra nó từ (10) |
+| C12 | 1 < i < w, s ≤ j < j′ < n, j mod s = j′ mod s: G[i][j] ≠ G[i][j′] | 9-9-10 (mã: mọi p-p-(p+1)) | Hệ quả đúng, không phải phỏng đoán: hai người đã gặp ở tuần 2 không gặp lại. Mô hình NSE đã suy ra nó từ (10) |
 | Hàng 2 của GS_2 | (G[2][s], …, G[2][2s−1]) = [2, s, 1, 3, 4, …, s−1] | 9-9-10 | Giả định từ lời giải 5-5-6 và 7-7-8 |
 | GS_2 cố định | Hình vuông Latin đối xứng s×s, đường chéo chính khác nhau, hàng 0 = [1..s], hàng 1 = [2, s, 1, 3, …, s−1], hàng s−1 từ cột 2 = [2, 1, 3, …, s−2], mỗi hàng trên ngắn đi một ô và lùi sang phải một cột, đến hàng 2 chỉ còn {2} | 11-11-12, 13-13-14 | Mẫu quan sát; bài giải một mô hình CP riêng để ra GS_2. Bài chỉ in GS_2 cho 13-13-14 (Bảng 4) |
 | C13, C14 | PT = {(G[i][s], …, G[i][2s−1]) : 2 ≤ i < w}; với 2 ≤ i < w, 2s ≤ j < n, j mod s = 0: (G[i][j], …, G[i][j+s−1]) ∈ PT | 11-11-12, 13-13-14 | Quan sát "các GS_k còn lại là hoán vị hàng của GS_2"; bài nói nó không đúng ở 9-9-10. Khoảng s ≤ j < 2s trong định nghĩa PT in mơ hồ, đọc là j = s |
