@@ -10,8 +10,15 @@ public class CpoWriterWriteTests
     [Fact]
     public void EveryPairMeetsAtMostOnceOverAllWeeks()
     {
+        CpoWriter.Write(new Layout(new Instance(3, 2, 2))).Should()
+            .Contain("sum([(X0_0==X2_0),(X0_1==X2_1)]) <= 1;");
+    }
+
+    [Fact]
+    public void Tight_EveryPairMeetsExactlyOnce()
+    {
         CpoWriter.Write(new Layout(new Instance(2, 2, 3))).Should()
-            .Contain("sum([(X0_0==X2_0),(X0_1==X2_1),(X0_2==X2_2)]) <= 1;");
+            .Contain("sum([(X0_0==X2_0),(X0_1==X2_1),(X0_2==X2_2)]) == 1;");
     }
 
     [Fact]
@@ -37,5 +44,14 @@ public class CpoWriterWriteTests
 
         model.Should().Contain("allDiff([X3_1,X3_2,X3_3]);");
         model.Should().NotContain("allDiff([X2_1");
+    }
+
+    [Fact]
+    public void WeekZeroGroupsAreApartEveryLaterWeek()
+    {
+        var model = CpoWriter.Write(new Layout(new Instance(3, 3, 3)));
+
+        model.Should().Contain("allDiff([X3_1,X4_1,X5_1]);").And.Contain("allDiff([X6_2,X7_2,X8_2]);");
+        model.Should().NotContain("allDiff([X0_0,");
     }
 }

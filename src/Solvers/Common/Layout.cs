@@ -36,6 +36,10 @@ public sealed class Layout
         for (var i = 0; i < Players; i++)
             _fixed[l, i] = l == 0 ? i / GroupSize : i < Math.Min(Groups, GroupSize) ? i : null;
 
+        // Players who shared a group in week 0 never meet again, so each later week puts them in different groups. (10)
+        // implies it; stated as one set it is a single allDiff in CP and a clique row in ILP.
+        AddApart(0, i => i / GroupSize);
+
         if (!Complete)
             return;
 
@@ -46,6 +50,9 @@ public sealed class Layout
             _fixed[1, j] = j % s; // C9
             _different.Add([.. Enumerable.Range(1, Weeks - 1).Select(l => new Cell(l, j))]); // C8
         }
+
+        // C9 fixes week 1 whole, so its groups are apart afterwards too (Liu's C12, sound for every p-p-(p+1)).
+        AddApart(1, i => i % s);
 
         if (s == 8)
             AddEven();
@@ -82,7 +89,16 @@ public sealed class Layout
     /// </summary>
     public bool Conjectural { get; private set; }
 
-    /// <summary>The sets of cells whose groups differ from each other.</summary>
+    /// <summary>
+    ///     Whether every pair must meet exactly once: each player has exactly as many others to meet as the weeks give,
+    ///     <c>n - 1 = w(p - 1)</c>. Counting implies it, so it keeps every schedule.
+    /// </summary>
+    public bool Tight => Players - 1 == Weeks * (GroupSize - 1);
+
+    /// <summary>
+    ///     The sets of cells whose groups differ from each other: players who shared a group in a fixed week, in every
+    ///     later week, and Liu's C8, C11 and C16.
+    /// </summary>
     public IReadOnlyList<Cell[]> Different => _different;
 
     /// <summary>The pairs of cells that have the same group.</summary>
@@ -120,8 +136,8 @@ public sealed class Layout
     }
 
     // 9-9-10: GS_2 is symmetric (C10, read as the transpose it describes; the printed indices are off by one), its main
-    // diagonal has distinct groups (C11), its week 2 is fixed to [2, s, 1, 3, ..., s-1] counted from 1, and players who
-    // met in week 1 are apart afterwards (C12).
+    // diagonal has distinct groups (C11), and its week 2 is fixed to [2, s, 1, 3, ..., s-1] counted from 1. C12 is added
+    // for every p-p-(p+1).
     private void AddNine()
     {
         var s = GroupSize;
@@ -137,10 +153,16 @@ public sealed class Layout
 
         for (var c = 0; c < s; c++)
             _fixed[2, s + c] = second[c];
+    }
 
-        for (var l = 2; l < Weeks; l++)
-        for (var r = 0; r < s; r++)
-            _different.Add([.. Enumerable.Range(1, s - 1).Select(b => new Cell(l, b * s + r))]);
+    // Adds, for every week after a fully fixed one, the groups of that week as sets of players kept apart.
+    private void AddApart(int week, Func<int, int> groupOf)
+    {
+        var groups = Enumerable.Range(0, Players).GroupBy(groupOf).Select(group => group.ToArray()).ToList();
+
+        for (var l = week + 1; l < Weeks; l++)
+            foreach (var members in groups)
+                _different.Add([.. members.Select(i => new Cell(l, i))]);
     }
 
     // Prime p from 11: GS_2 is the one square of Liu's pattern, and in every week from 2 on each later block of players

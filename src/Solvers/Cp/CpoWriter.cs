@@ -50,7 +50,8 @@ public static class CpoWriter
         for (var j = i + 1; j < n; j++)
         {
             var same = string.Join(',', Enumerable.Range(0, w).Select(l => $"({Name(i, l)}=={Name(j, l)})"));
-            text.AppendLine($"sum([{same}]) <= 1;");
+            // When every pair must meet, counting makes "at most once" exactly once.
+            text.AppendLine($"sum([{same}]) {(layout.Tight ? "==" : "<=")} 1;");
         }
 
         foreach (var cells in layout.Different)

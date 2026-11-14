@@ -49,9 +49,29 @@ public class LayoutTests
         var layout = new Layout(new Instance(3, 3, 4));
 
         layout.Different.Should().ContainEquivalentOf(new[] { new Cell(1, 3), new Cell(2, 3), new Cell(3, 3) });
-        layout.Different.Should().HaveCount(6);
         layout.Conjectural.Should().BeFalse();
-        new Layout(new Instance(3, 3, 3)).Different.Should().BeEmpty();
+        new Layout(new Instance(3, 3, 3)).Different.Should().NotContainEquivalentOf(new[] { new Cell(1, 3), new Cell(2, 3) });
+    }
+
+    [Fact]
+    public void Different_FixedWeekGroupsStayApartAfterwards()
+    {
+        var layout = new Layout(new Instance(3, 3, 4));
+
+        // Week 0 groups from week 1 on, and on p-p-(p+1) the week 1 groups (j mod p) from week 2 on.
+        layout.Different.Should().ContainEquivalentOf(new[] { new Cell(1, 3), new Cell(1, 4), new Cell(1, 5) });
+        layout.Different.Should().ContainEquivalentOf(new[] { new Cell(2, 0), new Cell(2, 3), new Cell(2, 6) });
+        layout.Different.Should().NotContainEquivalentOf(new[] { new Cell(1, 0), new Cell(1, 3), new Cell(1, 6) });
+        new Layout(new Instance(4, 3, 3)).Different.Should().HaveCount(4 * 2);
+    }
+
+    [Theory]
+    [InlineData(3, 3, 4, true)]
+    [InlineData(5, 3, 7, true)]
+    [InlineData(4, 3, 5, false)]
+    public void Tight_WhenEveryPairMustMeet(int groups, int size, int weeks, bool expected)
+    {
+        new Layout(new Instance(groups, size, weeks)).Tight.Should().Be(expected);
     }
 
     [Fact]

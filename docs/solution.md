@@ -76,7 +76,7 @@ Mẫu GS2 cho p nguyên tố được sinh như Liu làm: tìm hình vuông Lati
 hàng 1 và "bậc thang" cố định (lớp `Square`, tìm kiếm quay lui). Với p = 13 kết quả trùng đúng Bảng 4 của Liu.
 
 `Layout` gom mọi ràng buộc này thành bốn loại mà ba solver cùng đọc: ô cố định, tập ô khác nhóm nhau (C8, C11, C12,
-C16), cặp ô cùng nhóm (C10) và ràng buộc bảng (C13, C14). Khi có ràng buộc phỏng đoán, `Layout.Conjectural` bật, và cả
+C16 và các ràng buộc ở mục 3.4), cặp ô cùng nhóm (C10) và ràng buộc bảng (C13, C14). Khi có ràng buộc phỏng đoán, `Layout.Conjectural` bật, và cả
 ba solver trả Unknown thay vì vô nghiệm, vì ràng buộc phỏng đoán có thể cắt mất mọi lịch.
 
 ### 2.4. Lược mệnh đề đã thỏa
@@ -114,13 +114,46 @@ một mệnh đề "ít nhất một" và các mệnh đề cặp "nhiều nhấ
 
 Biến X[i,l] ∈ {0..g−1} là nhóm của người i ở tuần l, nên (1) đúng sẵn và không cần ràng buộc. Mỗi tuần có một
 `distribute` buộc mỗi nhóm có đúng p người. Với mỗi cặp i < j, `sum([(X[i,l]==X[j,l]) cho mọi l]) <= 1` diễn đạt (10).
-SB1, SB2 và C9 là miền một giá trị, C8 là một `allDiff` theo tuần cho mỗi người. Search để mặc định của CP Optimizer.
+Các vị trí cố định là miền một giá trị, mỗi tập trong `Layout.Different` là một `allDiff`. Search để mặc định của CP
+Optimizer.
 
 ### 3.3. ILP
 
 Biến nhị phân x[i,k,l] như G của bài báo. Σ_k x[i,k,l] = 1 là (1), Σ_i x[i,k,l] = p là cỡ nhóm. Với mỗi cặp, mỗi nhóm
 và mỗi tuần, z = x[i,k,l] AND x[j,k,l] qua `addGenConstrAnd`, và Σ_{k,l} z ≤ 1 là (10). Các vị trí cố định là cận của
-biến, C8 là Σ_l x[i,k,l] ≤ 1. Mô hình không có hàm mục tiêu và để tham số mặc định của Gurobi.
+biến. Mỗi tập trong `Layout.Different` là một hàng Σ x ≤ 1 cho mỗi nhóm, và = 1 khi tập có đúng g ô, vì khi đó mỗi nhóm
+nhận đúng một ô. Mô hình không có hàm mục tiêu và để tham số mặc định của Gurobi.
+
+### 3.4. Nâng mệnh đề SAT lên ràng buộc gộp
+
+Trong SAT, (10) chỉ là rất nhiều mệnh đề bốn literal, và solver CDCL học được hệ quả của chúng. CP và ILP thì không:
+dạng từng cặp của (10) cho CP suy luận yếu, và cho ILP phần nới lỏng LP gần như vô dụng, vì x ≈ 1/g làm mọi z bằng 0.
+Vì vậy CP và ILP nhận thêm các hệ quả của (10) viết ở dạng gộp. Đây là ràng buộc dư thừa: tập lịch không đổi, nên kết
+luận vô nghiệm vẫn đúng.
+
+- Những người chung nhóm ở tuần 1 thì ở các nhóm khác nhau trong mọi tuần sau. Với p-p-(p+1), C9 cố định cả tuần 2,
+  nên các nhóm tuần 2 cũng vậy từ tuần 3 (C12 của Liu, đúng cho mọi p-p-(p+1)). `Layout` đưa chúng vào `Different`:
+  CP viết thành `allDiff`, ILP thành hàng clique, SAT thành các mệnh đề cặp mà (10) đã lược sinh ra sẵn.
+- Khi độ dư bằng 0 (n − 1 = w(p − 1), `Layout.Tight`), mỗi cặp phải gặp đúng một lần. CP đổi `<= 1` của (10) thành
+  `== 1`. SAT giữ nguyên, vì diễn đạt "ít nhất một lần" trong CNF cần thêm biến. ILP cũng giữ nguyên, vì đo thấy
+  Gurobi chậm đi.
+
+Mỗi thay đổi được giữ lại sau khi đo riêng, giới hạn 120 giây, đo CPU time, so với bản chưa có chúng:
+
+| Solver | Instance | Trước | Ràng buộc gộp | + "đúng một lần" |
+|---|---|---|---|---|
+| CP | 7-7-8 | S 5,6 | S 5,9 | S 2,0 |
+| CP | 5-3-7 | S 0,12 | S 0,15 | S 0,08 |
+| CP | 9-3-11 | S 0,63 | | S 0,64 |
+| CP | 6-6-7, 6-3-8 | T | | T |
+| ILP | 5-3-6 | S 1,5 | S 6,1 | không áp (d > 0) |
+| ILP | 5-3-7 | S 22,2 | S 19,8 | S 62,6 (bỏ) |
+| ILP | 8-4-6 | S 25,1 | S 15,0 | không áp |
+| ILP | 9-4-7 | S 57,0 | S 49,3 | không áp |
+| ILP | 8-4-7, 7-7-8, 6-6-7 | T | T | T |
+
+Ràng buộc gộp giúp ILP ở các ca lớn hơn, đổi lại chậm hơn ở 5-3-6 vốn đã nhanh; với CP chúng trung tính. "Đúng một lần"
+giúp CP rõ ở 7-7-8.
 
 ## 4. Xử lý một instance
 
@@ -263,8 +296,8 @@ công thức dưới đây lấy từ bản ICAART.
 | C16 | 0 < i < i′ < w, 2s ≤ j < j′ < n, j/s = j′/s, j mod s + 1 = i, j′ mod s + 1 = i′: G[i][j] ≠ G[i′][j′] | 8-8-9 | Phỏng đoán từ 4-4-5: đường chéo chính của mỗi GS_k với k ≥ 3 khác nhau từng đôi |
 
 Liu chứng minh 6-6-7 vô nghiệm chỉ với C8 và C9, và giải 8-8-9 trong 12 giây, 9-9-10 trong 2 559 giây, 11-11-12 trong
-62 giây, 13-13-14 trong 2 563 giây (Choco 4.0.6). Trong mã, C12 chỉ được thêm cho 9-9-10 như Liu
-làm, dù nó đúng cho mọi p-p-(p+1).
+62 giây, 13-13-14 trong 2 563 giây (Choco 4.0.6). Trong mã, C12 được thêm cho mọi p-p-(p+1), vì nó là
+ràng buộc dư thừa đúng (mục 3.4).
 
 ## Nguồn tham khảo
 

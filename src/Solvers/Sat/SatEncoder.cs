@@ -31,7 +31,7 @@ internal static class SatEncoder
 
         AddPairings(cnf, layout, group);
         AddFixed(cnf, layout, group);
-        AddLiu(cnf, layout, group);
+        AddShared(cnf, layout, group);
 
         return new Encoded(cnf, group);
     }
@@ -92,9 +92,9 @@ internal static class SatEncoder
                 cnf.Add([group[l, i, k]]);
     }
 
-    // Liu's constraints: cells in different groups, cells in the same group, and table rows. A table row is picked by
-    // the group of its first cell, which then fixes the other cells.
-    private static void AddLiu(Cnf cnf, Layout layout, int[,,] group)
+    // The constraints the layout shares: cells in different groups, cells in the same group, and table rows. A table
+    // row is picked by the group of its first cell, which then fixes the other cells.
+    private static void AddShared(Cnf cnf, Layout layout, int[,,] group)
     {
         var g = layout.Groups;
 

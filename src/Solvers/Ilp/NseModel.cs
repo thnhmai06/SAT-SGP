@@ -66,7 +66,7 @@ internal sealed class NseModel : ISolverModel
         if (w >= 2)
             AddPairings();
 
-        AddLiu();
+        AddShared();
     }
 
     public SolveOutcome Solve(TimeSpan timeLimit)
@@ -118,19 +118,24 @@ internal sealed class NseModel : ISolverModel
                 meetings.AddTerm(1, z);
             }
 
+            // Not "exactly once" when every pair must meet: measured, it made Gurobi about three times slower on 5-3-7.
             _model.AddConstr(meetings <= 1, "");
         }
     }
 
-    // Liu's constraints: cells in different groups, cells in the same group, and table rows, where the group of the
-    // first cell picks the row.
-    private void AddLiu()
+    // The constraints the layout shares: cells in different groups, cells in the same group, and table rows, where the
+    // group of the first cell picks the row.
+    private void AddShared()
     {
         var g = _layout.Groups;
 
+        // A set of exactly g cells in different groups fills every group once.
         foreach (var cells in _layout.Different)
             for (var k = 0; k < g; k++)
-                _model.AddConstr(Sum(cells.Select(cell => X(cell, k))) <= 1, "");
+            {
+                var filled = Sum(cells.Select(cell => X(cell, k)));
+                _model.AddConstr(cells.Length == g ? filled == 1 : filled <= 1, "");
+            }
 
         foreach (var (a, b) in _layout.Same)
             for (var k = 0; k < g; k++)
