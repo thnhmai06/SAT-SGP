@@ -1,0 +1,102 @@
+\documentclass[a4paper,fleqn]{cas-sc}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[nocaptions]{vntex}
+% vntex switches the document's default font encoding to T5, which has no
+% real bold/italic STIX shapes (LaTeX silently substitutes regular weight),
+% so every \textbf/\emph in the body loses its emphasis. Force T1 back as
+% the default encoding; \VN below still switches to T5 locally, per-fragment,
+% for the Vietnamese-diacritic text that actually needs it.
+\usepackage[T1]{fontenc}
+\newcommand{\VN}[1]{{\fontencoding{T5}\selectfont #1}}
+% cas-common's \creditauthor stores its argument via x-type (fully expanding)
+% expl3 expansion, which cannot pass through \VN's \fontencoding/\selectfont
+% switch unexpanded. Redefine it to store the argument unexpanded (n-type)
+% instead; \printcredits only ever typesets the stored tokens later, so no
+% early expansion is actually needed here.
+\ExplSyntaxOn
+\RenewDocumentCommand \creditauthor { m m }
+{
+  \seq_gput_right:Nn \g_stm_credits_seq
+  { { \bfseries #2 :}\space #1 }
+}
+% cas-common's \printorcid unconditionally footnotes an "orcid(s):" label even
+% when no \orcidauthor was ever registered (no ORCID is given in this paper);
+% skip the footnote in that case instead of printing an empty label.
+\RenewDocumentCommand \printorcid { }
+{
+  \seq_if_empty:NF \g_stm_orcid_seq
+  {
+    \group_begin:
+      \tex_let:D \thefootnote \relax \footnotetext
+      {
+        \raggedright
+        \textsc{orcid}(s):\c_space_token
+        \seq_use:Nn \g_stm_orcid_seq { ;~ }
+      }
+    \group_end:
+  }
+}
+\ExplSyntaxOff
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\lstdefinelanguage{CSharp}{
+  morekeywords={namespace,using,internal,static,class,public,readonly,new,var,for,foreach,if,else,const,uint,int,long,return,void,bool,true,false,try,finally},
+  sensitive=true,
+  morecomment=[l]{//},
+  morestring=[b]",
+}
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{purple},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b,
+}
+\lstdefinestyle{console}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\scriptsize,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  numbers=none,
+}
+
+\shortauthors{\VN{Mai Hải Thành, Bùi Đình Cảnh}}
+\shorttitle{SAT, CP and ILP for the Social Golfer Problem on the NSE encoding}
+
+\ExplSyntaxOn
+\cs_set:Npn \__first_footerline: { \group_begin: \small\sffamily \VN{Mai~Hải~Thành,~Bùi~Đình~Cảnh}~·~November~2026 \group_end: }
+\cs_set:Npn \__cas_head: {
+  \parbox{\textwidth}
+  {
+    \sffamily\small\centering
+    \__short_title:
+    \\[2pt]
+    \rule{\textwidth}{.2pt}
+  }
+}
+\ExplSyntaxOff
+\usepackage{multirow}
+\makeatletter\@ifundefined{bibsep}{\newlength{\bibsep}}{}\makeatother
+\usepackage{url}
+\newcommand{\inst}[1]{\texttt{#1}}

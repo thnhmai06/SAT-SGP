@@ -1,0 +1,61 @@
+instance,solver,status,timeout_seconds,metrics_source_timeout_seconds,prep_s,solve_s,total_s,wall_s,overhead_s,peak_rss_mb,detail,started_utc,finished_utc,exit_code,metrics_source_stage,run_log
+10-3-13,cp,TIMEOUT,1800,1800,0.014,1823.695,1823.709,1800.126,-23.583,301.7,solver gave up,2026-11-21T22:40:03Z,2026-11-21T23:10:03Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/10-3-13/solvers/cp/run.log
+10-3-13,ilp,TIMEOUT,1800,1800,0.080,1795.097,1795.177,1800.540,5.363,669.6,solver gave up,2026-11-21T23:10:03Z,2026-11-21T23:40:04Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/10-3-13/solvers/ilp/run.log
+10-3-13,sat,TIMEOUT,1800,1800,0.121,1795.056,1795.177,1800.640,5.463,422.8,solver gave up,2026-11-21T22:10:02Z,2026-11-21T22:40:03Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/10-3-13/solvers/sat/run.log
+10-6-7,cp,TIMEOUT,1800,1800,0.016,1822.916,1822.932,1800.126,-22.806,238.2,solver gave up,2026-11-22T00:10:04Z,2026-11-22T00:40:05Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/10-6-7/solvers/cp/run.log
+10-6-7,ilp,TIMEOUT,1800,1800,0.144,1794.660,1794.804,1800.586,5.782,1038.2,solver gave up,2026-11-22T00:40:05Z,2026-11-22T01:10:05Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/10-6-7/solvers/ilp/run.log
+10-6-7,sat,TIMEOUT,1800,1800,0.124,1794.896,1795.019,1800.529,5.509,416.7,solver gave up,2026-11-21T23:40:04Z,2026-11-22T00:10:04Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/10-6-7/solvers/sat/run.log
+10-9-3,cp,SAT,1800,300,0.016,0.171,0.187,0.219,0.032,77.1,,2026-11-21T11:14:28Z,2026-11-21T11:14:28Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/10-9-3/solvers/cp/run.log
+10-9-3,ilp,SAT,1800,300,0.144,126.115,126.260,126.729,0.469,611.5,,2026-11-21T11:14:28Z,2026-11-21T11:16:35Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/10-9-3/solvers/ilp/run.log
+10-9-3,sat,SAT,1800,300,0.044,2.930,2.974,2.974,-0.001,121.4,,2026-11-21T11:14:24Z,2026-11-21T11:14:28Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/10-9-3/solvers/sat/run.log
+11-11-12,cp,SAT,1800,300,0.045,3.430,3.475,3.496,0.021,153.7,,2026-11-21T11:17:14Z,2026-11-21T11:17:17Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/11-11-12/solvers/cp/run.log
+11-11-12,ilp,TIMEOUT,1800,1800,0.958,1793.286,1794.244,1800.391,6.146,1484.2,solver gave up,2026-11-22T01:10:05Z,2026-11-22T01:40:06Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/11-11-12/solvers/ilp/run.log
+11-11-12,sat,SAT,1800,300,1.369,37.518,38.888,38.915,0.027,2000.3,,2026-11-21T11:16:35Z,2026-11-21T11:17:14Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/11-11-12/solvers/sat/run.log
+19-10-2,cp,SAT,1800,300,0.036,0.147,0.182,0.212,0.030,119.3,,2026-11-21T11:22:19Z,2026-11-21T11:22:19Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/19-10-2/solvers/cp/run.log
+19-10-2,ilp,SAT,1800,900,0.701,488.753,489.454,491.132,1.678,1974.4,,2026-11-21T18:44:05Z,2026-11-21T18:52:17Z,0,retry-900s,/home/haith/Desktop/SGPreport/timeout-15min/19-10-2/solvers/ilp/attempt-2/run.log
+19-10-2,sat,SAT,1800,300,0.038,0.697,0.735,0.716,-0.019,92.6,,2026-11-21T11:22:18Z,2026-11-21T11:22:19Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/19-10-2/solvers/sat/run.log
+3-2-2,cp,SAT,1800,300,0.012,0.046,0.058,0.099,0.041,57.1,,2026-11-21T09:53:53Z,2026-11-21T09:53:53Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/3-2-2/solvers/cp/run.log
+3-2-2,ilp,SAT,1800,300,0.015,0.011,0.027,0.492,0.466,44.6,,2026-11-21T09:53:53Z,2026-11-21T09:53:54Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/3-2-2/solvers/ilp/run.log
+3-2-2,sat,SAT,1800,300,0.012,0.040,0.052,0.100,0.048,56.2,,2026-11-21T09:53:53Z,2026-11-21T09:53:53Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/3-2-2/solvers/sat/run.log
+3-6-6,cp,UNSAT,1800,300,0.012,0.040,0.051,0.085,0.033,50.2,,2026-11-21T09:53:54Z,2026-11-21T09:53:54Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/3-6-6/solvers/cp/run.log
+3-6-6,ilp,UNSAT,1800,300,0.018,0.003,0.022,0.087,0.065,46.8,,2026-11-21T09:53:54Z,2026-11-21T09:53:54Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/3-6-6/solvers/ilp/run.log
+3-6-6,sat,UNSAT,1800,300,0.019,0.036,0.055,0.094,0.039,60.1,,2026-11-21T09:53:54Z,2026-11-21T09:53:54Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/3-6-6/solvers/sat/run.log
+4-3-3,cp,SAT,1800,300,0.011,0.051,0.062,0.099,0.037,57.6,,2026-11-21T09:53:55Z,2026-11-21T09:53:55Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/4-3-3/solvers/cp/run.log
+4-3-3,ilp,SAT,1800,300,0.017,0.014,0.030,0.099,0.069,49.7,,2026-11-21T09:53:55Z,2026-11-21T09:53:55Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/4-3-3/solvers/ilp/run.log
+4-3-3,sat,SAT,1800,300,0.012,0.041,0.053,0.096,0.043,56.4,,2026-11-21T09:53:54Z,2026-11-21T09:53:55Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/4-3-3/solvers/sat/run.log
+5-10-5,cp,UNSAT,1800,300,0.014,0.043,0.057,0.086,0.029,56.4,,2026-11-21T09:54:03Z,2026-11-21T09:54:03Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/5-10-5/solvers/cp/run.log
+5-10-5,ilp,UNSAT,1800,300,0.049,0.014,0.063,0.129,0.066,68.9,,2026-11-21T09:54:03Z,2026-11-21T09:54:03Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/5-10-5/solvers/ilp/run.log
+5-10-5,sat,UNSAT,1800,300,0.031,0.068,0.099,0.136,0.038,71.2,,2026-11-21T09:54:02Z,2026-11-21T09:54:02Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/5-10-5/solvers/sat/run.log
+5-3-6,cp,SAT,1800,300,0.012,0.065,0.078,0.108,0.030,57.8,,2026-11-21T09:53:56Z,2026-11-21T09:53:56Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/5-3-6/solvers/cp/run.log
+5-3-6,ilp,SAT,1800,300,0.023,6.313,6.337,6.433,0.097,69.2,,2026-11-21T09:53:56Z,2026-11-21T09:54:02Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/5-3-6/solvers/ilp/run.log
+5-3-6,sat,SAT,1800,300,0.019,0.326,0.345,0.380,0.035,59.6,,2026-11-21T09:53:55Z,2026-11-21T09:53:55Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/5-3-6/solvers/sat/run.log
+6-3-8,cp,SAT,1800,300,0.012,272.491,272.503,266.729,-5.774,113.3,,2026-11-21T09:59:03Z,2026-11-21T10:03:30Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/6-3-8/solvers/cp/run.log
+6-3-8,ilp,TIMEOUT,1800,1800,0.024,1795.447,1795.471,1800.558,5.087,174.9,solver gave up,2026-11-21T19:28:02Z,2026-11-21T19:58:02Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/6-3-8/solvers/ilp/run.log
+6-3-8,sat,SAT,1800,1800,0.034,1348.633,1348.667,1352.581,3.914,153.3,,2026-11-21T19:05:29Z,2026-11-21T19:28:02Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/6-3-8/solvers/sat/run.log
+6-5-5,cp,TIMEOUT,1800,1800,0.012,1838.981,1838.993,1800.205,-38.789,393.6,solver gave up,2026-11-21T19:58:02Z,2026-11-21T20:28:03Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/6-5-5/solvers/cp/run.log
+6-5-5,ilp,SAT,1800,1800,0.031,1027.621,1027.652,1030.698,3.046,220.9,,2026-11-21T20:28:03Z,2026-11-21T20:45:13Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/6-5-5/solvers/ilp/run.log
+6-5-5,sat,SAT,1800,900,0.022,380.936,380.958,381.762,0.804,120.0,,2026-11-21T13:59:37Z,2026-11-21T14:05:58Z,0,retry-900s,/home/haith/Desktop/SGPreport/timeout-15min/6-5-5/solvers/sat/run.log
+7-4-2,cp,SAT,1800,300,0.012,0.048,0.060,0.094,0.034,57.7,,2026-11-21T10:23:32Z,2026-11-21T10:23:32Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-4-2/solvers/cp/run.log
+7-4-2,ilp,SAT,1800,300,0.021,0.049,0.070,0.140,0.070,55.6,,2026-11-21T10:23:32Z,2026-11-21T10:23:32Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-4-2/solvers/ilp/run.log
+7-4-2,sat,SAT,1800,300,0.012,0.069,0.081,0.117,0.037,59.1,,2026-11-21T10:23:32Z,2026-11-21T10:23:32Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-4-2/solvers/sat/run.log
+7-6-3,cp,SAT,1800,300,0.013,0.056,0.069,0.100,0.031,57.6,,2026-11-21T10:23:33Z,2026-11-21T10:23:33Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-6-3/solvers/cp/run.log
+7-6-3,ilp,SAT,1800,300,0.041,1.614,1.654,1.734,0.080,114.7,,2026-11-21T10:23:33Z,2026-11-21T10:23:35Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-6-3/solvers/ilp/run.log
+7-6-3,sat,SAT,1800,300,0.024,0.365,0.389,0.429,0.040,63.8,,2026-11-21T10:23:32Z,2026-11-21T10:23:33Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-6-3/solvers/sat/run.log
+7-7-8,cp,SAT,1800,300,0.016,1.966,1.982,1.844,-0.138,74.2,,2026-11-21T10:24:18Z,2026-11-21T10:24:20Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-7-8/solvers/cp/run.log
+7-7-8,ilp,TIMEOUT,1800,1800,0.090,1795.403,1795.493,1800.099,4.606,805.9,solver gave up,2026-11-21T20:45:14Z,2026-11-21T21:15:14Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/7-7-8/solvers/ilp/run.log
+7-7-8,sat,SAT,1800,300,0.059,43.265,43.324,43.192,-0.132,157.1,,2026-11-21T10:23:35Z,2026-11-21T10:24:18Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/7-7-8/solvers/sat/run.log
+8-10-3,cp,UNSAT,1800,300,0.016,0.057,0.073,0.097,0.025,65.1,,2026-11-21T10:39:15Z,2026-11-21T10:39:15Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-10-3/solvers/cp/run.log
+8-10-3,ilp,UNSAT,1800,300,0.094,0.028,0.121,0.188,0.067,98.6,,2026-11-21T10:39:15Z,2026-11-21T10:39:15Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-10-3/solvers/ilp/run.log
+8-10-3,sat,UNSAT,1800,300,0.032,0.071,0.103,0.138,0.035,71.6,,2026-11-21T10:39:14Z,2026-11-21T10:39:14Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-10-3/solvers/sat/run.log
+8-3-10,cp,SAT,1800,300,0.017,9.206,9.222,8.943,-0.279,68.9,,2026-11-21T10:29:28Z,2026-11-21T10:29:37Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-3-10/solvers/cp/run.log
+8-3-10,ilp,TIMEOUT,1800,1800,0.044,1795.417,1795.460,1800.086,4.626,388.3,solver gave up,2026-11-21T21:15:14Z,2026-11-21T21:45:14Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/8-3-10/solvers/ilp/run.log
+8-3-10,sat,SAT,1800,300,0.045,7.305,7.350,7.221,-0.129,139.4,,2026-11-21T10:29:20Z,2026-11-21T10:29:28Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-3-10/solvers/sat/run.log
+8-4-7,cp,SAT,1800,300,0.013,0.377,0.390,0.394,0.004,64.3,,2026-11-21T10:34:40Z,2026-11-21T10:34:40Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-4-7/solvers/cp/run.log
+8-4-7,ilp,SAT,1800,300,0.048,273.069,273.117,273.844,0.727,290.6,,2026-11-21T10:34:40Z,2026-11-21T10:39:14Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-4-7/solvers/ilp/run.log
+8-4-7,sat,SAT,1800,300,0.038,2.882,2.920,2.900,-0.020,112.2,,2026-11-21T10:34:37Z,2026-11-21T10:34:40Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/8-4-7/solvers/sat/run.log
+9-4-8,cp,SAT,1800,300,0.014,0.255,0.269,0.288,0.020,65.2,,2026-11-21T10:39:20Z,2026-11-21T10:39:20Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/9-4-8/solvers/cp/run.log
+9-4-8,ilp,SAT,1800,1800,0.070,1483.769,1483.839,1487.701,3.862,567.6,,2026-11-21T21:45:14Z,2026-11-21T22:10:02Z,0,retry-1800s,/home/haith/Desktop/SGPreport/timeout-30min/9-4-8/solvers/ilp/run.log
+9-4-8,sat,SAT,1800,300,0.064,5.045,5.108,4.987,-0.121,156.0,,2026-11-21T10:39:15Z,2026-11-21T10:39:20Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/9-4-8/solvers/sat/run.log
+9-5-2,cp,SAT,1800,300,0.013,0.052,0.064,0.099,0.034,58.1,,2026-11-21T10:44:21Z,2026-11-21T10:44:21Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/9-5-2/solvers/cp/run.log
+9-5-2,ilp,SAT,1800,300,0.041,0.093,0.134,0.200,0.066,88.1,,2026-11-21T10:44:21Z,2026-11-21T10:44:21Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/9-5-2/solvers/ilp/run.log
+9-5-2,sat,SAT,1800,300,0.013,0.081,0.094,0.130,0.036,60.5,,2026-11-21T10:44:21Z,2026-11-21T10:44:21Z,0,sample-300s,/home/haith/Desktop/SGPreport/20-instance-run/9-5-2/solvers/sat/run.log
