@@ -6,3 +6,4 @@
 *.synctex.gz
 *.spl
 build.log
+*.abs
