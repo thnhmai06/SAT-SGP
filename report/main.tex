@@ -397,8 +397,38 @@ The assignment suggests extensions that this project did not implement:
 
 We expressed the NSE model of Kieu, Nguyen and To in SAT, CP and ILP on one shared layout of fixed placements, so that the three solvers accept the same schedules and differ only in how they search. On 20 instances with up to 1800\,s, SAT answered 18 instances, CP 17 and ILP 14, every schedule passed the validator and no two solvers disagreed. CP was the fastest on 13 instances and on both tight instances, SAT answered every instance CP answered and also \inst{6-5-5}, and ILP was limited by the weak relaxation of the pairing constraint. Implied, aggregated constraints sped up CP and ILP on most A/B instances; SAT does not need them because the pruned clause~(10) already contains them. The study is limited to one run per instance and 20 of the 66 benchmark instances; extending it to the full benchmark and to CPLEX MIP and CP-SAT is the next step.
 
+\section{Declaration of external sources}
+\label{sec:sources}
+
+Table~\ref{tab:sources} lists every part of the implementation and of this report that comes from, or follows, another source. No source code was copied from the cited papers: the models are written from their formulas.
+
+\begin{table*}[pos=htbp]
+\centering
+\caption{Modules and material taken from or based on other sources.}
+\label{tab:sources}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{7.0cm}}
+\toprule
+Part of the work & Source & How it is used \\
+\midrule
+NSE model: clauses (1)--(12), New Sequential Counter & Kieu, Nguyen and To~\cite{kieu2026} & Written from the paper's formulas in \texttt{SatEncoder}, \texttt{Counter}, \texttt{CpoWriter}, \texttt{NseModel}; the only change is the pruning of Section~\ref{sec:pruning} \\
+C8, C9 and conjectured C10--C16, $GS_2$ pattern & Liu, Löffler and Hofstedt~\cite{liu2019} & Written from the paper's formulas in \texttt{Layout} and \texttt{Square}; two misprinted formulas corrected as described in Section~\ref{sec:nse} \\
+Sequential counter idea & Sinz~\cite{sinz2005} & Background of the NSC; not implemented separately \\
+SAT solver & Kissat 4.0.4~\cite{kissat} & External program, called with a DIMACS file \\
+CP solver & IBM CP Optimizer 22.2~\cite{cpo} & External \texttt{cpoptimizer} program, called with a \texttt{.cpo} file \\
+ILP solver & Gurobi 13.0.3~\cite{gurobi} & NuGet package \texttt{Gurobi.Optimizer} (C\# API) \\
+Terminal live view & XenoAtom.Terminal.UI 3.11 & NuGet package used by the command line \\
+Unit tests & xUnit v3, AwesomeAssertions & NuGet packages \\
+Figures & cnsplots~\cite{cnsplots}, matplotlib, pandas & Python libraries used by \texttt{report/scripts/figures.py} \\
+Report layout & Elsevier \texttt{cas-sc} template; course sample \LaTeX{} file & Document class and preamble \\
+Editing of the report and slides & humanizer~\cite{humanizer}; Research-Paper-Writing-Skills~\cite{rpws} & Checklists for plain prose, claim--evidence alignment and table style \\
+Code, report, scripts and slides & Claude (Anthropic) & AI assistant; see the declaration of generative AI use \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \section*{Acknowledgements}
-This work was carried out as Assignment~2 of the course \emph{Modern Problems in Computer Science} (first semester 2026--2027) under the supervision of Dr.~\VN{Tô Văn Khánh}, VNU University of Engineering and Technology.
+This work was carried out as Assignment~2 of the course \emph{Modern Problems in Computer Science} (first semester 2026--2027) under the supervision of Dr.~\VN{Tô Văn Khánh}, VNU University of Engineering and Technology. Both authors designed the SAT, CP and ILP formulations together. \VN{M.\,H.~Thành} implemented the solvers and ran the benchmarks; \VN{B.\,Đ.~Cảnh} checked the implementation against the specification, wrote the analysis scripts, and prepared the report and the presentation. The detailed assignment of work is in Appendix~\ref{app:work}.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
@@ -406,14 +436,14 @@ The authors declare that they have no known competing financial interests or per
 \section*{Data availability}
 The source code of the three solvers, the benchmark harness, the raw results (\texttt{report/data/final-results.csv}) and the scripts that rebuild every table and figure of this report (\texttt{report/scripts}) are available in the repository \url{https://github.com/thnhmai06/SAT-SGP}. The complete run logs of the 20-instance experiment are available from the authors on request.
 
-\begin{creditauthor}{\protect\VN{Mai Hải Thành}}{Conceptualization, Methodology, Software, Investigation, Writing -- original draft.}
+\begin{creditauthor}{\protect\VN{Mai Hải Thành}}{Conceptualization, Methodology, Software (SAT, CP and ILP solvers, benchmark harness), Investigation (benchmark runs), Data curation, Writing -- review and editing.}
 \end{creditauthor}
-\begin{creditauthor}{\protect\VN{Bùi Đình Cảnh}}{Methodology, Validation, Investigation, Writing -- review and editing.}
+\begin{creditauthor}{\protect\VN{Bùi Đình Cảnh}}{Conceptualization, Methodology, Validation (specification-against-code check of the three solvers, verification of reported results), Software (model-size, table and figure scripts in \texttt{report/scripts}), Visualization, Writing -- original draft, Writing -- review and editing.}
 \end{creditauthor}
 \printcredits
 
 \section*{Declaration of generative AI use}
-During the preparation of this report the authors used Claude (Anthropic) to help structure the text, compute model sizes and prepare figures from the measured data. The authors reviewed the content and take full responsibility for it.
+The authors used Claude (Anthropic) as an AI assistant. In the implementation, Claude is recorded as co-author of the commits that wrote the solvers, the benchmark harness and the documentation. For this report, it helped structure the text, write the scripts that compute model sizes, tables and figures from the measured data, and prepare the slides. The authors reviewed the content and take full responsibility for it.
 
 \bibliographystyle{cas-model2-names}
 \begin{thebibliography}{10}
@@ -445,6 +475,50 @@ Gurobi Optimization, LLC. \emph{Gurobi Optimizer Reference Manual}. \url{https:/
 \bibitem{pysat}
 A.~Ignatiev, A.~Morgado, J.~Marques-Silva. PySAT: A Python toolkit for prototyping with SAT oracles. In: \emph{Theory and Applications of Satisfiability Testing -- SAT 2018}, LNCS 10929, Springer, 2018, pp.~428--437.
 
+\bibitem{cnsplots}
+cnsplots: plotting library for Python. \url{https://cnsplots.farid.one/latest/}.
+
+\bibitem{humanizer}
+blader. humanizer: remove signs of AI-generated writing. \url{https://github.com/blader/humanizer}.
+
+\bibitem{rpws}
+Master-cai. Research-Paper-Writing-Skills. \url{https://github.com/Master-cai/Research-Paper-Writing-Skills}.
+
 \end{thebibliography}
+
+\appendix
+\section{Work assignment}
+\label{app:work}
+
+Table~\ref{tab:work} lists the work of each member. The formulations were designed jointly; the implementation and benchmarks were done by \VN{Mai Hải Thành}, and the validation, the analysis scripts, the report and the presentation by \VN{Bùi Đình Cảnh}.
+
+\begin{table*}[pos=htbp]
+\centering
+\caption{Work assignment of the team.}
+\label{tab:work}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{9.6cm}}
+\toprule
+Member & Area & Tasks \\
+\midrule
+Both & Model design & Study the NSE paper~\cite{kieu2026} and the constraints of Liu et al.~\cite{liu2019}; agree on how SAT, CP and ILP each express the NSE model \\
+\midrule
+\multirow{7}{*}{\VN{Mai Hải Thành}} & Shared layout & Fixed placements SB1, SB2, C8, C9; Liu's conjectured constraints; search for the $GS_2$ square (\texttt{Layout}, \texttt{Square}) \\
+ & SAT solver & CNF encoder, New Sequential Counter, pruning of clause (10), Kissat runner and decoding (\texttt{src/Solvers/Sat}) \\
+ & CP solver & \texttt{.cpo} model writer, CP Optimizer runner, output parser (\texttt{src/Solvers/Cp}) \\
+ & ILP solver & Gurobi model with AND constraints and clique rows (\texttt{src/Solvers/Ilp}) \\
+ & Implied constraints & Aggregated constraints for CP and ILP and their A/B measurements (Table~\ref{tab:ab}) \\
+ & Benchmark harness and tools & Child-process runner, CPU time and memory measurement, independent schedule validator, capacity sweep, command line and live view, unit tests, documentation in \texttt{docs/} \\
+ & Benchmark runs & 20 instances with three solvers in stages of 300, 900 and 1800\,s; run logs and \texttt{final-results.csv} \\
+\midrule
+\multirow{5}{*}{\VN{Bùi Đình Cảnh}} & Specification check & Item-by-item comparison of the written specification with the code of the three solvers; three corrections to the specification (Section~\ref{sec:conformance}) \\
+ & Analysis scripts & \texttt{model\_size.py} (model sizes, checked against the program's logs), \texttt{tables.py}, \texttt{figures.py} with cnsplots (\texttt{report/scripts}) \\
+ & Result verification & Checking every claim of the report against the measured data; correction of the tight-instance list and of unsupported causal claims (\texttt{report/REVIEW.md}) \\
+ & Report & Writing of this report in the Elsevier \texttt{cas-sc} template: all sections, tables and figures; editing with the humanizer and research-paper-writing guides \\
+ & Presentation & 18-slide deck with Vietnamese speaker notes and its PDF version (\texttt{report/slides.pdf}) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+\clearpage\addtocounter{page}{-1}% the class writes the page count at the end of the document
 
 \end{document}
