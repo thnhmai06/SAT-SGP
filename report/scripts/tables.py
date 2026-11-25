@@ -43,11 +43,8 @@ for inst in order:
     r = size.loc[inst]
     g, p, w = (int(x) for x in inst.split("-"))
     if inst == "11-11-12":
-        n = g * p
-        pairs = n * (n - 1) // 2
-        cp_vars = f"{n*w:,}".replace(",", "\\,")
-        ilp_bin = f"{n*g*w + pairs*w*g:,}".replace(",", "\\,")
-        lines.append(f"\\inst{{{inst}}} & 169\\,037 & 27\\,518\\,825$^{{\\dagger}}$ & -- & {cp_vars} & -- & {ilp_bin} & -- \\\\")
+        cp_ilp = " & ".join(f"{int(r[c]):,}".replace(",", "\\,") for c in ["cp_vars", "cp_constraints", "ilp_binaries", "ilp_rows"])
+        lines.append(f"\\inst{{{inst}}} & 169\\,037 & 27\\,518\\,825$^{{\\dagger}}$ & -- & {cp_ilp} \\\\")
         continue
     v = [int(r[c]) for c in ["sat_vars", "sat_clauses", "sat_pair_clauses", "cp_vars", "cp_constraints",
                              "ilp_binaries", "ilp_rows"]]

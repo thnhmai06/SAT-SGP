@@ -2,7 +2,7 @@
 
 \begin{document}
 
-\title[mode=title]{Solving the Social Golfer Problem with SAT, Constraint Programming and Integer Linear Programming on the NSE Encoding}
+\title[mode=title]{Solving the Social Golfer Problem with SAT, CP and ILP on the NSE Encoding}
 
 \author[1]{\VN{Mai Hải Thành}}[type=author]
 \author[1]{\VN{Bùi Đình Cảnh}}[type=author]
@@ -302,7 +302,7 @@ Table~\ref{tab:size} gives the size of the three models, computed by a script th
 
 \begin{table*}[pos=htbp]
 \centering
-\caption{Model sizes. ``(10) share'' is the fraction of CNF clauses that come from clause (10). $^{\dagger}$From the program log; CP and ILP sizes of \inst{11-11-12} exclude Liu's table constraints.}
+\caption{Model sizes. ``(10) share'' is the fraction of CNF clauses that come from clause (10). $^{\dagger}$From the program log; the script does not mirror the clause pruning of Liu's fixed $GS_2$ pattern, so the (10) share of \inst{11-11-12} is not given. Its CP and ILP sizes include Liu's table constraints.}
 \label{tab:size}
 \small
 \begin{tabular}{lrrrrrrr}
@@ -316,12 +316,12 @@ Instance & Variables & Clauses & (10) share & Variables & Constraints & Binaries
 \end{tabular}
 \end{table*}
 
-Figure~\ref{fig:size} relates model size and time. The size of the formula does not predict the SAT time. \inst{11-11-12} has the largest formula (27.5 million clauses, 2\,GB of memory) and is solved in 39\,s, while \inst{6-3-8} and \inst{6-5-5}, with fewer than 100\,000 clauses each, take 381 and 1349\,s. The ILP time grows more regularly with the number of AND constraints. Figure~\ref{fig:memory} shows peak memory: CP stays below 400\,MB in every run, with a median of 65\,MB; SAT has a median of 102\,MB and 2\,GB for \inst{11-11-12}; ILP has the highest median (198\,MB) and reaches 2\,GB on \inst{19-10-2}.
+Figure~\ref{fig:size} relates model size and time. The size of the formula does not predict the SAT time. \inst{11-11-12} has the largest formula (27.5 million clauses, 2\,GB of memory) and is solved in 39\,s, while \inst{6-3-8} and \inst{6-5-5}, with fewer than 100\,000 clauses each, take 381 and 1349\,s. The CP time does not follow the model size either: \inst{19-10-2} has the largest CP model (17\,976 constraints) and is solved in 0.18\,s, while the instances CP finds hard, \inst{6-3-8}, \inst{6-5-5}, \inst{10-3-13} and \inst{10-6-7}, have fewer than 2\,000 constraints each. The ILP time grows more regularly with the number of AND constraints. Figure~\ref{fig:memory} shows peak memory: CP stays below 400\,MB in every run, with a median of 65\,MB; SAT has a median of 102\,MB and 2\,GB for \inst{11-11-12}; ILP has the highest median (198\,MB) and reaches 2\,GB on \inst{19-10-2}.
 
 \begin{figure*}[pos=htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/size-vs-time.pdf}
-\caption{Model size against CPU time: (a) CNF clauses and Kissat time, (b) AND constraints and Gurobi time. Crosses are timeouts at 1800\,s.}
+\caption{Model size against CPU time: (a) CNF clauses and Kissat time, (b) CP constraints and CP Optimizer time, (c) AND constraints and Gurobi time. Crosses are timeouts at 1800\,s: \inst{10-3-13} and \inst{10-6-7} for SAT; \inst{6-5-5}, \inst{10-3-13} and \inst{10-6-7} for CP; \inst{6-3-8}, \inst{7-7-8}, \inst{8-3-10}, \inst{10-3-13}, \inst{10-6-7} and \inst{11-11-12} for ILP.}
 \label{fig:size}
 \end{figure*}
 

@@ -29,13 +29,20 @@ def layout(g, p, w):
             fixed[1][j] = j % s
             different.append([(l, j) for l in range(1, w)])
         apart(1, lambda i: i % s)
-        if s in (8, 9) or (s >= 11 and all(s % d for d in range(2, int(s ** .5) + 1))):
+        if s in (8, 9):
             raise ValueError("conjectural family not mirrored")
-    return n, fixed, different
+        if s >= 11 and all(s % d for d in range(2, int(s ** .5) + 1)):
+            # Liu's prime pattern: one table per later week and later block, each with s - 1 rows of s cells. The
+            # values of the fixed GS_2 square are not mirrored, so only the CP and ILP sizes are valid here.
+            tables = [(s - 1, s)] * ((w - 2) * (s - 2))
+            return n, fixed, different, tables, True
+    return n, fixed, different, [], False
 
 
 def sat_size(g, p, w):
-    n, fixed, different = layout(g, p, w)
+    n, fixed, different, _, prime = layout(g, p, w)
+    if prime:
+        raise ValueError("SAT size of the prime pattern is not mirrored")
     variables = n * g * w
     clauses = w * n * (1 + g * (g - 1) // 2)  # (1)
     if g > 1:
@@ -61,15 +68,15 @@ def sat_size(g, p, w):
 
 
 def cp_size(g, p, w):
-    n, fixed, different = layout(g, p, w)
-    return n * w, w + (n * (n - 1) // 2 if w >= 2 else 0) + len(different)
+    n, fixed, different, tables, _ = layout(g, p, w)
+    return n * w, w + (n * (n - 1) // 2 if w >= 2 else 0) + len(different) + len(tables)
 
 
 def ilp_size(g, p, w):
-    n, fixed, different = layout(g, p, w)
+    n, fixed, different, tables, _ = layout(g, p, w)
     pairs = n * (n - 1) // 2 if w >= 2 else 0
     binaries = n * g * w + pairs * w * g
-    rows = w * (n + g) + pairs + len(different) * g
+    rows = w * (n + g) + pairs + len(different) * g + sum(1 + r * (c - 1) for r, c in tables)
     return binaries, rows, pairs * w * g
 
 
@@ -78,9 +85,12 @@ if __name__ == "__main__":
     for inst in sys.argv[1:]:
         g, p, w = map(int, inst.split("-"))
         try:
-            sv, sc, sp = sat_size(g, p, w)
+            sat = ",".join(map(str, sat_size(g, p, w)))
+        except ValueError:
+            sat = ",,"
+        try:
             cv, cc = cp_size(g, p, w)
             ib, ir, ia = ilp_size(g, p, w)
-            print(f"{inst},{sv},{sc},{sp},{cv},{cc},{ib},{ir},{ia}")
+            print(f"{inst},{sat},{cv},{cc},{ib},{ir},{ia}")
         except ValueError:
-            print(f"{inst},,,,,,,,")
+            print(f"{inst},{sat},,,,,")

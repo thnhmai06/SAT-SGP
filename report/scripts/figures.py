@@ -79,30 +79,31 @@ cp.setup_ax(ax)
 cp.savefig(out / "cactus.pdf", fig=fig)
 plt.close(fig)
 
-# Figure 3: SAT formula size against Kissat time, and ILP AND count against Gurobi time.
+# Figure 3: model size against solving time: CNF clauses for SAT, constraints for CP, AND constraints for ILP.
 size = size.copy()
 size.loc[size.instance == "11-11-12", ["sat_vars", "sat_clauses"]] = [169037, 27518825]
 merged = runs.merge(size, on="instance")
-fig = cp.figure(500, 190)
+fig = cp.figure(520, 175)
+THRESHOLD = {"sat": 2e6, "cp": 5e3, "ilp": 5e4}
 for idx, (s, col, xl) in enumerate([("sat", "sat_clauses", "CNF clauses"),
+                                    ("cp", "cp_constraints", "CP constraints"),
                                     ("ilp", "ilp_and", "AND constraints (z variables)")]):
-    ax = fig.add_subplot(1, 2, idx + 1)
+    ax = fig.add_subplot(1, 3, idx + 1)
     d = merged[(merged.solver == s)].dropna(subset=[col])
     ok = d[d.answered]
     to = d[~d.answered]
     ax.scatter(ok[col], ok.time, s=14, color=COLOR[s], label="answered")
     ax.scatter(to[col], [LIMIT] * len(to), s=18, marker="x", color=cp.RED, label="timeout (1800 s)")
     for _, r in ok.iterrows():
-        if r[col] > (2e6 if s == "sat" else 5e4) or r.time > 100:
-            ax.annotate(r.instance, (r[col], r.time), fontsize=5, xytext=(-28 if r[col] > 1e7 else 3, -7), textcoords="offset points")
-    if len(to):
-        ax.text(0.98, 0.03, "timeouts: " + ", ".join(sorted(to.instance, key=key)), transform=ax.transAxes,
-                ha="right", va="bottom", fontsize=5, color=cp.RED)
+        if r[col] > THRESHOLD[s] or r.time > 100:
+            right = r[col] >= d[col].nlargest(2).min()
+            ax.annotate(r.instance, (r[col], r.time), fontsize=5, xytext=(-4 if right else 4, -8),
+                        ha="right" if right else "left", textcoords="offset points")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel(xl)
     ax.set_ylabel("CPU time (s)")
-    ax.set_title(f"({'ab'[idx]}) {LABEL[s]}", fontsize=8)
+    ax.set_title(f"({'abc'[idx]}) {LABEL[s]}", fontsize=8)
     ax.set_ylim(0.01, 8000)
     ax.legend(loc="upper left", frameon=False)
     cp.setup_ax(ax)
