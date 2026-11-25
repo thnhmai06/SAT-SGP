@@ -15,7 +15,7 @@ def key(name):
 
 
 def fmt(t):
-    return f"{t:.2f}" if t < 100 else f"{t:.1f}"
+    return f"{t:.2f}"
 
 
 order = sorted(runs.instance.unique(), key=key)

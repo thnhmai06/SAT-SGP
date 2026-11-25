@@ -12,7 +12,7 @@ city={Hanoi},
 country={Vietnam}}
 
 \begin{abstract}
-The Social Golfer Problem (SGP) asks whether $n=g\times p$ golfers can be split into $g$ groups of $p$ golfers in each of $w$ weeks so that no two golfers share a group more than once. We implement the NSE encoding of Kieu, Nguyen and To (RAIRO-OR, 2026), the best SAT model their study reports, and express the same model in three solving paradigms: a CNF formula solved by Kissat, a Constraint Programming model solved by IBM CP Optimizer, and a 0--1 integer linear program solved by Gurobi. All three solvers read one shared layout of fixed placements, so the three models have the same set of schedules; CP and ILP additionally receive implied, aggregated forms of the NSE pairing clauses, each kept only after an A/B measurement showed it faster. We first check that the written specification of the method and its C\# implementation agree point by point, and record three corrections to the specification. We then evaluate the three solvers on 20 representative instances with a staged time limit of 300\,s, 900\,s and 1800\,s, single-threaded, measuring CPU time as the paper does, and checking every schedule with an independent validator. Within 1800\,s SAT answers 18 instances, CP 17 and ILP 14; no answer disagreed with another solver and no reported schedule was invalid. CP is the fastest solver on 13 of the 18 answered instances and solves \inst{7-7-8} in 1.98\,s and \inst{11-11-12} in 3.48\,s; SAT and ILP are the only solvers to answer \inst{6-5-5}, and SAT is the most robust overall; ILP is one to three orders of magnitude slower on the larger instances because the linear relaxation of the pairing constraint is almost void. The source code, raw logs and the scripts that rebuild every table and figure are publicly available.
+The Social Golfer Problem (SGP) asks whether $n=g\times p$ golfers can play in $g$ groups of $p$ for $w$ weeks so that no two golfers share a group twice. Studies that apply SAT, Constraint Programming (CP) or Integer Linear Programming (ILP) to this problem each use their own model, so a difference in speed between them cannot be traced to the paradigm. We hold the model fixed: the NSE encoding of Kieu, Nguyen and To (RAIRO-OR, 2026) is expressed as a CNF formula for Kissat, a CP model for IBM CP Optimizer and a 0--1 program for Gurobi, and all three read one shared layout of fixed placements, so they accept exactly the same schedules. CP and ILP also receive implied, aggregated forms of the pairing clauses, kept only where an A/B run showed a speed-up. On 20 instances of the paper's benchmark, single-threaded with a time limit of up to 1800\,s and CPU time as the measure, SAT answers 18 instances, CP 17 and ILP 14, and every reported schedule passes an independent validator. CP is the fastest solver on 13 instances, including \inst{7-7-8} (1.98\,s) and \inst{11-11-12} (3.48\,s); SAT answers every instance CP answers plus \inst{6-5-5}; ILP is up to three orders of magnitude slower on the larger instances, because the linear relaxation of the pairing constraint carries almost no information. Code, results and the scripts that rebuild every table and figure are public.
 \end{abstract}
 
 \begin{keywords}
@@ -31,23 +31,19 @@ CP Optimizer
 \section{Introduction}
 \label{sec:intro}
 
-The Social Golfer Problem (SGP), problem~10 of CSPLib~\cite{csplib}, is a classical combinatorial design problem: 32 golfers play golf once a week in 8 groups of 4, and the question is for how many weeks they can do so while no two golfers play in the same group twice. The general instance \inst{g-p-w} has $g$ groups of $p$ players over $w$ weeks. The problem is highly symmetric (players, groups inside a week, and weeks can all be permuted) and its pairing constraint couples every two weeks, which makes it a standard benchmark for SAT, CP and ILP solvers alike~\cite{liu2019,triska2012}.
+The Social Golfer Problem (SGP), problem~10 of CSPLib~\cite{csplib}, schedules $n=g\,p$ players into $g$ groups of $p$ for $w$ weeks so that no two players meet in a group twice. The original question asks for how many weeks 32 golfers can play in 8 groups of 4. The problem is a standard benchmark for exact solvers because it has many symmetries (players, groups within a week and weeks can all be permuted) and because its pairing constraint links every pair of weeks~\cite{liu2019,triska2012}.
 
-Kieu, Nguyen and To~\cite{kieu2026} proposed the \emph{NSE} encoding: three-index Boolean variables, a \emph{New Sequential Counter} (NSC) for the ``exactly $p$ players per group'' constraint, and static symmetry breaking, and showed that it solves more instances than earlier SAT encodings. This report, written for Assignment~2 of the course \emph{Modern Problems in Computer Science}, studies how far that model takes three exact solving paradigms when the model, rather than the paradigm, is held fixed:
-\begin{itemize}[leftmargin=*]
-\item \textbf{SAT}: the NSE clauses (1)--(12) of the paper, written as a DIMACS file and solved by Kissat~\cite{kissat};
-\item \textbf{CP}: the same constraints in the native constructs of IBM CP Optimizer~\cite{cpo} (\texttt{distribute}, counting of equalities, \texttt{allDiff});
-\item \textbf{ILP}: the same constraints as a 0--1 feasibility model for Gurobi~\cite{gurobi}.
-\end{itemize}
+SAT, CP and ILP have all been applied to the SGP, but each study pairs its solver with its own model: Triska and Musliu~\cite{triska2012} use a SAT formulation, Liu et al.~\cite{liu2019} an integer CP model in Choco with hand-made static constraints, and Kieu, Nguyen and To~\cite{kieu2026} compare SAT encodings of one cardinality constraint. When the model changes with the solver, a difference in solving time cannot be attributed to the solving paradigm.
 
-The contributions are:
+This report keeps one model and changes only the solver. We take the NSE encoding of Kieu et al.~\cite{kieu2026}, the best SAT model in their study, and express it in the native constructs of three tools: CNF clauses for Kissat~\cite{kissat}, integer variables with \texttt{distribute}, counting and \texttt{allDiff} constraints for IBM CP Optimizer~\cite{cpo}, and a 0--1 feasibility program for Gurobi~\cite{gurobi}. All three models read the same fixed placements, so they accept the same schedules. Because CP and ILP do not learn clauses, they also receive aggregated forms of consequences of the pairing clauses, each kept only after an A/B measurement.
+
+Our contributions are:
 \begin{enumerate}[leftmargin=*]
-\item an implementation in C\#/.NET~10 in which the three solvers share one layout of fixed placements, so their sets of schedules are provably equal, with an independent validator for every reported schedule (Section~\ref{sec:solvers});
-\item a point-by-point check that the written specification of the method and the code agree, which we use as the merged, reference description of the method (Section~\ref{sec:conformance});
-\item an experimental comparison on 20 instances under a staged time limit of up to 1800\,s, with CPU time, memory and model size, and a comparison with the earlier configuration of the same code and with the published results (Sections~\ref{sec:setup}--\ref{sec:results}).
+\item an implementation in C\#/.NET~10 of the NSE model for the three paradigms on one shared layout, with an independent validator for every reported schedule (Section~\ref{sec:solvers});
+\item a point-by-point check that the written specification of the method matches the code, with three corrections to the specification (Section~\ref{sec:conformance});
+\item a measurement of the three solvers on 20 instances with a time limit of up to 1800\,s, reporting CPU time, memory and model size and comparing with an earlier configuration of the code and with published times (Sections~\ref{sec:setup}--\ref{sec:results}).
 \end{enumerate}
-
-Section~\ref{sec:problem} defines the problem; Section~\ref{sec:nse} presents the NSE model; Section~\ref{sec:solvers} its three expressions; Section~\ref{sec:conformance} the specification check; Sections~\ref{sec:setup} and~\ref{sec:results} the experiments; Section~\ref{sec:discussion} discusses them and Section~\ref{sec:future} lists what was left for future work. Section~\ref{sec:conclusion} concludes.
+The measurements show that CP is the fastest paradigm on most instances, SAT answers the most instances, and ILP is limited by its weak linear relaxation (Section~\ref{sec:discussion}).
 
 \section{Problem definition and background}
 \label{sec:problem}
@@ -61,7 +57,7 @@ Let $P=\{1,\dots,n\}$ be the players, $n=g\,p$, $K=\{1,\dots,g\}$ the groups and
 \end{align}
 The decision problem asks whether a schedule exists; the optimisation problem asks for the largest $w$ for a given $g$ and $p$. We solve the decision problem; the optimisation version is obtained by solving increasing values of $w$.
 
-\textbf{Counting bound.} Each week a player meets $p-1$ others, and never meets the same player twice, so $w(p-1)\le n-1$. We call an instance \emph{tight} when $w(p-1)=n-1$; then every pair of players must meet in \emph{exactly} one week (Proposition~\ref{prop:tight}). Instances with $p>g$ and $w\ge 2$ are unsatisfiable: in week~2 the $p$ players of one week-1 group need $p$ different groups.
+Each week a player meets $p-1$ others, and never meets the same player twice, so $w(p-1)\le n-1$. We call an instance \emph{tight} when $w(p-1)=n-1$; then every pair of players must meet in \emph{exactly} one week (Proposition~\ref{prop:tight}). Instances with $p>g$ and $w\ge 2$ are unsatisfiable: in week~2 the $p$ players of one week-1 group need $p$ different groups.
 
 \begin{proposition}[Tight instances]
 \label{prop:tight}
@@ -71,11 +67,11 @@ If $w(p-1)=n-1$, every schedule makes every pair of players meet exactly once.
 Player $i$ meets $p-1$ distinct players per week and, by~\eqref{eq:social}, never the same player twice, so it meets exactly $w(p-1)=n-1$ distinct players, i.e.\ all the others.
 \end{proof}
 
-The family \inst{p-p-(p+1)} is tight. For it the existence of a schedule is equivalent to the existence of an affine plane of order $p$, so \inst{6-6-7} is unsatisfiable while \inst{7-7-8}, \inst{8-8-9}, \inst{9-9-10}, \inst{11-11-12} and \inst{13-13-14} are satisfiable; these are the hardest instances of the paper's benchmark.
+The family \inst{p-p-(p+1)} is tight. For it the existence of a schedule is equivalent to the existence of an affine plane of order $p$, so \inst{6-6-7} is unsatisfiable while \inst{7-7-8}, \inst{8-8-9}, \inst{9-9-10}, \inst{11-11-12} and \inst{13-13-14} are satisfiable; they are the hardest instances of the paper's benchmark.
 
 \subsection{Related work}
 
-Triska and Musliu~\cite{triska2012} gave an improved SAT formulation of the SGP; Liu, Löffler and Hofstedt~\cite{liu2019} solved the \inst{p-p-(p+1)} family with Choco using a set of static constraints (C8--C16), several of which are only conjectured to keep a schedule. Kieu, Nguyen and To~\cite{kieu2026} compared seven SAT encodings of the cardinality constraint (TME, SCE, BINO, ADDER, BDD, CARD and their NSE) on 66 instances with Kissat~4.0.2 and Glucose~3, trying every permutation of the constraint sets and reporting the best run per instance. The NSC belongs to the sequential-counter family of Sinz~\cite{sinz2005}. Our study keeps the NSE model and replaces the comparison of encodings by a comparison of paradigms.
+Triska and Musliu~\cite{triska2012} gave an improved SAT formulation of the SGP; Liu, Löffler and Hofstedt~\cite{liu2019} solved the \inst{p-p-(p+1)} family with Choco using a set of static constraints (C8--C16), several of which are only conjectured to keep a schedule. Kieu, Nguyen and To~\cite{kieu2026} compared seven SAT encodings of the cardinality constraint (TME, SCE, BINO, ADDER, BDD, CARD and their NSE) on 66 instances with Kissat~4.0.2 and Glucose~3, trying every permutation of the constraint sets and reporting the best run per instance. The NSC belongs to the sequential-counter family of Sinz~\cite{sinz2005}. Our study keeps the NSE model and compares solving paradigms instead of encodings.
 
 \section{The NSE model}
 \label{sec:nse}
@@ -105,14 +101,14 @@ Clauses (2), (4), (5) push $R$ up when a true literal is seen, (3), (6), (7) kee
 
 \subsection{Symmetry breaking and fixed placements}
 
-\textbf{SB1 (11)} fixes week~1: group $k$ holds players $(k-1)p+1,\dots,kp$. \textbf{SB2 (12)} fixes player $i$ to group $i$ in every week from week~2, for $i\le\min(g,p)$. Both keep at least one schedule of every isomorphism class, because any schedule can be relabelled (players, then groups per week) into that form. For \inst{p-p-(p+1)} the model adds two proven constraints of Liu et al.~\cite{liu2019}: \textbf{C8}, each player $j>p$ is in a different group in every week from week~2 (it must meet each of players $1..p$, which are fixed to groups $1..p$ by SB2, exactly once), and \textbf{C9}, in week~2 player $j>p$ is in group $((j-1)\bmod p)+1$, which fixes week~2 entirely.
+Constraint SB1 (11) fixes week~1: group $k$ holds players $(k-1)p+1,\dots,kp$. Constraint SB2 (12) fixes player $i$ to group $i$ in every week from week~2, for $i\le\min(g,p)$. Both keep at least one schedule of every isomorphism class, because any schedule can be relabelled (players, then groups per week) into that form. For \inst{p-p-(p+1)} the model adds two proven constraints of Liu et al.~\cite{liu2019}. C8 puts each player $j>p$ in a different group in every week from week~2, because it must meet each of players $1..p$, which SB2 fixes to groups $1..p$, exactly once. C9 puts player $j>p$ in week~2 in group $((j-1)\bmod p)+1$, which fixes week~2 entirely.
 
 For \inst{8-8-9}, \inst{9-9-10} and prime $p\ge 11$, Liu et al.\ also use \emph{conjectured} constraints (C10--C16 and fixed patterns of the block $GS_2$). The implementation includes them only for these families and marks such a model \emph{conjectural}: if it has no schedule, the solver reports \emph{Unknown} rather than \emph{Unsatisfiable}. Two of the printed formulas are inconsistent with the text of~\cite{liu2019} (C10 is off by one index and contradicts C9; C11 contradicts Table~4 of the same paper), and the code uses the reading the text describes.
 
 \subsection{Pruning clauses already decided by a fixed placement}
 \label{sec:pruning}
 
-Clause~(10) has $O(w^2g^2n^2)$ instances. When one of its variables is fixed by SB1, SB2 or C9, the clause is either already satisfied (a negated variable that is fixed false) or contains a literal that is certainly false (a negated variable that is fixed true). The SAT encoder drops satisfied clauses and certainly-false literals. This keeps exactly the same models and the same variables as the paper, but reduces the number of clauses by about three times (e.g.\ \inst{5-5-6}: 126\,045 clauses verbatim, 44\,125 pruned; \inst{7-7-8}: 1\,689\,611 verbatim, 723\,338 pruned). It is the only place where the code departs from the letter of the paper. The counter is also generated only from week~2, because week~1 is fixed whole; with $g=1$ one group holds everyone and the counter is omitted.
+Clause~(10) has $O(w^2g^2n^2)$ instances. When one of its variables is fixed by SB1, SB2 or C9, the clause is either already satisfied (a negated variable that is fixed false) or contains a literal that is certainly false (a negated variable that is fixed true). The SAT encoder drops satisfied clauses and certainly-false literals. The models and the variables stay those of the paper, and the number of clauses falls by about three times (e.g.\ \inst{5-5-6}: 126\,045 clauses verbatim, 44\,125 pruned; \inst{7-7-8}: 1\,689\,611 verbatim, 723\,338 pruned). It is the only place where the code departs from the letter of the paper. The counter is also generated only from week~2, because week~1 is fixed whole; with $g=1$ one group holds everyone and the counter is omitted.
 
 \section{Three solvers on one model}
 \label{sec:solvers}
@@ -144,7 +140,7 @@ for (var i = 0; i < n; i++) {
 
 \subsection{CP (IBM CP Optimizer)}
 
-The CP model uses one integer variable $X_{i,l}\in\{0,\dots,g-1\}$ for the group of player $i$ in week $l$. This makes~(1) true by construction, which is the main structural difference from SAT. A fixed cell is a single-value domain. Each week has one \texttt{distribute} constraint that fills every group with exactly $p$ players, and~(10) becomes one counting constraint per pair:
+The CP model uses one integer variable $X_{i,l}\in\{0,\dots,g-1\}$ for the group of player $i$ in week $l$. Constraint~(1) then holds by construction; this is the main structural difference from SAT. A fixed cell is a single-value domain. Each week has one \texttt{distribute} constraint that fills every group with exactly $p$ players, and~(10) becomes one counting constraint per pair:
 \[
 \textstyle\sum_{l\in L}[X_{i,l}=X_{j,l}]\ \le\ 1\qquad\forall i<j,
 \]
@@ -170,7 +166,7 @@ A different set $D$ gives one row $\sum_{c\in D}x_{c,k}\le 1$ per group $k$, wri
 \subsection{Aggregated implied constraints for CP and ILP}
 \label{sec:aggregate}
 
-A CDCL solver learns consequences of the many four-literal clauses~(10); CP and ILP do not, and the pairwise form gives CP weak propagation and ILP an almost void LP relaxation ($x\approx 1/g$ makes every $z=0$). CP and ILP therefore receive aggregated, implied forms of~(10). They keep every schedule, so an unsatisfiability proof remains valid:
+A CDCL solver learns consequences of the many four-literal clauses~(10); CP and ILP do not, and the pairwise form gives CP weak propagation and ILP an almost void LP relaxation ($x\approx 1/g$ makes every $z=0$). CP and ILP therefore receive aggregated forms of consequences of~(10). Since they are implied, they keep every schedule and an unsatisfiability proof stays valid:
 \begin{itemize}[leftmargin=*]
 \item players who share a group in a fully fixed week are in pairwise different groups in every later week (from week~1 always; from week~2 on \inst{p-p-(p+1)}, which is Liu's C12). CP states each set as one \texttt{allDiff}, ILP as clique rows, SAT as binary clauses;
 \item on tight instances, CP counts with $=1$ instead of $\le 1$.
@@ -197,14 +193,14 @@ ILP & \inst{9-4-7} & S 57.0 & \textbf{S 49.3} & not tight \\
 \end{tabular}
 \end{table}
 
-\section{Specification and implementation: one method}
+\section{Specification check}
 \label{sec:conformance}
 
-Two descriptions of the method existed during the project: the implementation itself (method~1) and a written specification of the three solvers in prose (method~2). Before measuring, we checked whether they describe the same method, since merging two different methods would require a new evaluation. Table~\ref{tab:conformance} lists the check: every modelling decision of the specification is present in the code with the same meaning, so the merged method is the implementation itself, and there is no ``before/after merge'' difference to measure. The specification, however, contained three inaccurate statements, which this report corrects:
+Two descriptions of the method existed during the project: the implementation itself (method~1) and a written specification of the three solvers in prose (method~2). Before measuring, we checked whether they describe the same method; if they did not, the merged method would need its own evaluation. Table~\ref{tab:conformance} lists the check. Every modelling decision of the specification appears in the code with the same meaning, so the merged method is the implementation, and the experiments of Section~\ref{sec:results} evaluate it. The specification contained three inaccurate statements, corrected here:
 \begin{enumerate}[leftmargin=*]
 \item it gave \inst{8-4-8} as an example of ILP being slower, while all three solvers time out there; the instances that show the gap are \inst{8-4-7}, \inst{9-4-7} and \inst{9-4-8} (CP below 0.4\,s, ILP timing out at 30\,s);
 \item it attributed the 30\,s table to CPU time, while that table was measured in wall-clock time at an earlier commit, before the aggregated and conjectured constraints;
-\item it presented the different sets as an addition to SAT; for the week-1 groups the pruned clause~(10) already produces exactly these binary clauses, so SAT receives them twice (harmless, as Kissat removes duplicates).
+\item it presented the different sets as an addition to SAT; for the week-1 groups the pruned clause~(10) already produces exactly these binary clauses, so SAT receives them twice; duplicate clauses do not change the set of models.
 \end{enumerate}
 
 \begin{table}[pos=htbp]
@@ -233,40 +229,41 @@ ILP model & binary $x$, $\Sigma=1$, $\Sigma=p$, AND $z$, $\Sigma z\le1$, clique 
 \section{Experimental setup}
 \label{sec:setup}
 
-\textbf{Machine and software.} All runs were executed on one machine with 8 logical CPUs and 15\,GB RAM, Linux~6.18 (CachyOS), .NET SDK~10.0.403, Kissat~4.0.4, IBM ILOG CPLEX Optimization Studio~22.2 (CP Optimizer) and Gurobi~13.0.3. Every solver ran on one thread, strictly one run at a time.
+All runs were executed on one machine with 8 logical CPUs and 15\,GB RAM, Linux~6.18 (CachyOS), .NET SDK~10.0.403, Kissat~4.0.4, IBM ILOG CPLEX Optimization Studio~22.2 (CP Optimizer) and Gurobi~13.0.3. Every solver ran on one thread, strictly one run at a time.
 
-\textbf{Instances.} We selected 20 instances of the paper's 66-instance benchmark (Table~10 of~\cite{kieu2026}) to cover small and large $n$ (6 to 190 players), short and long schedules ($w$ from 2 to 13), three unsatisfiable instances (\inst{3-6-6}, \inst{5-10-5}, \inst{8-10-3}, where $p>g$), tight instances (\inst{7-7-8}, \inst{11-11-12}, \inst{8-3-10}, \inst{10-3-13}...) and instances at or beyond the reach of the solvers (\inst{6-3-8}, \inst{6-5-5}, \inst{10-6-7}).
+The 20 instances come from the paper's 66-instance benchmark (Table~10 of~\cite{kieu2026}). They range from 6 to 190 players and from 2 to 13 weeks, and include three unsatisfiable instances (\inst{3-6-6}, \inst{5-10-5}, \inst{8-10-3}, where $p>g$), the two tight instances \inst{7-7-8} and \inst{11-11-12}, one instance at the counting bound (\inst{6-3-8}, $w=\lfloor (n-1)/(p-1)\rfloor$), and long schedules near the reach of the solvers (\inst{8-3-10}, \inst{6-5-5}, \inst{10-3-13}, \inst{10-6-7}).
 
-\textbf{Protocol.} Each (instance, solver) pair was first run with a 300\,s limit. Every pair that did not answer was rerun with 900\,s, and every pair still unanswered with 1800\,s; the final result of a pair is its first answer, or the 1800\,s timeout. Because the three solvers run single-threaded with fixed settings, a rerun with a larger limit essentially continues the same search as the first run; the measured times are consistent with this (e.g.\ SAT on \inst{6-5-5} timed out at 300\,s and answered after 381\,s at 900\,s). The limit is wall-clock time and covers model building plus solving; the process is killed 30\,s after the limit.
+Each (instance, solver) pair was first run with a 300\,s limit. Every pair that did not answer was rerun with 900\,s, and every pair still unanswered with 1800\,s; the final result of a pair is its first answer, or the 1800\,s timeout. Because the three solvers run single-threaded with fixed settings, a rerun with a larger limit essentially continues the same search as the first run; the measured times are consistent with this (e.g.\ SAT on \inst{6-5-5} timed out at 300\,s and answered after 381\,s at 900\,s). The limit is wall-clock time and covers model building plus solving; the process is killed 30\,s after the limit.
 
-\textbf{Metrics.} We report the CPU time (user + system) of model building plus solving, including the CPU of the external solver process, as the paper does; the peak resident memory of the whole process tree; and the status \emph{S} (schedule, checked by the validator), \emph{U} (proven unsatisfiable) or \emph{TO} (no answer). With one thread, CPU and wall time differ by less than 1\%; CP Optimizer uses slightly more CPU than wall time (about 2\%) because of its helper threads.
+We report the CPU time (user + system) of model building plus solving, including the CPU of the external solver process, as the paper does; the peak resident memory of the whole process tree; and the status \emph{S} (schedule, checked by the validator), \emph{U} (proven unsatisfiable) or \emph{TO} (no answer). With one thread, CPU and wall time differ by less than 1\%; CP Optimizer uses slightly more CPU than wall time (about 2\%) because of its helper threads.
 
 \section{Results}
 \label{sec:results}
 
 \subsection{Overall}
 
-Table~\ref{tab:results} gives every result. Within 1800\,s, SAT answers 18 of the 20 instances, CP 17 and ILP 14. No solver reported an invalid schedule and no two solvers disagreed. Only \inst{10-3-13} and \inst{10-6-7} remain open for all three. Every instance answered by CP is also answered by SAT, and SAT additionally answers \inst{6-5-5}; a portfolio of SAT and CP would therefore answer the same 18 instances as SAT alone. CP is the fastest solver on 13 instances, SAT on 2 (\inst{8-3-10}, \inst{6-5-5}) and ILP on 3 trivial instances where it wins by a few hundredths of a second.
+Table~\ref{tab:results} gives every result. Within 1800\,s, SAT answers 18 of the 20 instances, CP 17 and ILP 14. No solver reported an invalid schedule and no two solvers disagreed. Only \inst{10-3-13} and \inst{10-6-7} remain open for all three. SAT answers every instance that CP answers, and also \inst{6-5-5}, so running SAT and CP in parallel would answer the same 18 instances as SAT alone. CP is the fastest solver on 13 instances, SAT on 2 (\inst{8-3-10}, \inst{6-5-5}) and ILP on 3 trivial instances where it wins by a few hundredths of a second.
 
 \begin{table*}[pos=htbp]
 \centering
-\caption{Results on 20 instances (CPU seconds, model building included; best time in bold; peak memory in MB). S = schedule, U = proven unsatisfiable, TO = no answer within 1800\,s.}
+\caption{Results on 20 instances. Time is CPU seconds including model building (lower is better, best in bold); MB is peak memory; S = schedule, U = proven unsatisfiable, TO = no answer within 1800\,s. PAR-2 counts a timeout as 3600\,s.}
 \label{tab:results}
 \small
-\begin{tabular}{lr|lrr|lrr|lrr}
+\begin{tabular}{lrlrrlrrlrr}
 \toprule
- & & \multicolumn{3}{c|}{SAT (Kissat)} & \multicolumn{3}{c|}{CP (CP Optimizer)} & \multicolumn{3}{c}{ILP (Gurobi)} \\
-Instance & $n$ & St. & Time & MB & St. & Time & MB & St. & Time & MB \\
+ & & \multicolumn{3}{c}{SAT (Kissat)} & \multicolumn{3}{c}{CP (CP Optimizer)} & \multicolumn{3}{c}{ILP (Gurobi)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Instance & $n$ & St. & Time (s) & MB & St. & Time (s) & MB & St. & Time (s) & MB \\
 \midrule
 \csname @@input\endcsname tables/results.tex 
 \midrule
-\multicolumn{2}{l|}{Answered} & \multicolumn{3}{c|}{18} & \multicolumn{3}{c|}{17} & \multicolumn{3}{c}{14} \\
-\multicolumn{2}{l|}{PAR-2 (s)} & \multicolumn{3}{c|}{451.6} & \multicolumn{3}{c|}{554.4} & \multicolumn{3}{c}{1250.4} \\
+\multicolumn{2}{l}{Answered $\uparrow$} & \multicolumn{3}{c}{\textbf{18}} & \multicolumn{3}{c}{17} & \multicolumn{3}{c}{14} \\
+\multicolumn{2}{l}{PAR-2 (s) $\downarrow$} & \multicolumn{3}{c}{\textbf{451.61}} & \multicolumn{3}{c}{554.44} & \multicolumn{3}{c}{1250.44} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Figure~\ref{fig:time} shows the times per instance on a log scale, and Figure~\ref{fig:cactus} the number of instances each solver answers within a given CPU budget. CP answers 16 instances within 10\,s, SAT 14 and ILP 9. ILP's curve rises late: seven of its fourteen answers need more than 1\,s and five more than 100\,s.
+Figure~\ref{fig:time} shows the times per instance on a log scale, and Figure~\ref{fig:cactus} the number of instances each solver answers within a given CPU budget. CP answers 16 instances within 10\,s, SAT 14 and ILP 9. ILP answers late: seven of its fourteen answers need more than 1\,s and five need more than 100\,s.
 
 \begin{figure*}[pos=htbp]
 \centering
@@ -288,9 +285,9 @@ The three unsatisfiable instances (\inst{3-6-6}, \inst{5-10-5}, \inst{8-10-3}) a
 
 \subsection{Hard instances}
 
-\textbf{Tight instances.} On \inst{7-7-8} CP needs 1.98\,s, SAT 43.3\,s, and ILP times out. On \inst{11-11-12} (Liu's prime pattern, conjectural) CP needs 3.48\,s and SAT 38.9\,s, while ILP times out with a model of 958\,320 AND constraints. On \inst{8-3-10} SAT (7.35\,s) is slightly faster than CP (9.22\,s); \inst{10-3-13} is open for all three.
+The two tight instances favour CP. On \inst{7-7-8} CP needs 1.98\,s and SAT 43.32\,s, and ILP times out. On \inst{11-11-12}, where the conjectured pattern of Liu et al.\ fixes a whole block of the schedule, CP needs 3.48\,s and SAT 38.89\,s, while ILP times out on a model with 958\,320 AND constraints.
 
-\textbf{Long schedules.} The instances \inst{6-3-8} and \inst{6-5-5} separate the solvers. On \inst{6-3-8}, CP answers after 272.5\,s and SAT after 1348.7\,s, close to the limit; on \inst{6-5-5}, SAT answers after 381\,s and ILP after 1027.7\,s while CP times out. This is the only instance where CP fails and another solver succeeds. \inst{9-4-8} shows the ILP gap clearly: CP 0.27\,s, SAT 5.11\,s, ILP 1483.8\,s. Figure~\ref{fig:kissat} shows the live view of the \inst{6-3-8} run with SAT after 40\,s; the last column of the Kissat log, the share of variables still unassigned at the root, is 24\%, and the run needed another 1300\,s to find a schedule.
+Long schedules separate the solvers more than size does. \inst{8-3-10} is the one instance of this group where SAT (7.35\,s) beats CP (9.22\,s). On \inst{6-3-8}, which sits at the counting bound, CP answers after 272.50\,s and SAT after 1348.67\,s, close to the limit. On \inst{6-5-5} SAT answers after 380.96\,s and ILP after 1027.65\,s while CP times out; it is the only instance that CP misses and another solver answers. \inst{10-3-13} and \inst{10-6-7} stay open for all three. \inst{9-4-8} shows the distance between CP and ILP: 0.27\,s against 1483.84\,s. Figure~\ref{fig:kissat} shows the program during the \inst{6-3-8} run with SAT after 40\,s; the last column of the Kissat log, the share of variables still unassigned at the root, is 24\%, and the run needed another 1300\,s to find a schedule.
 
 \begin{figure}[pos=htbp]
 \centering
@@ -301,16 +298,17 @@ The three unsatisfiable instances (\inst{3-6-6}, \inst{5-10-5}, \inst{8-10-3}) a
 
 \subsection{Model size}
 
-Table~\ref{tab:size} gives the size of the three models, computed by a script that mirrors the encoder and checked against the sizes logged by the program (\inst{10-3-13}: 13\,980 variables and 2\,386\,752 clauses; \inst{10-6-7}: 24\,540 and 2\,268\,696; \inst{11-11-12}: 169\,037 and 27\,518\,825). Clause~(10) dominates the CNF: it is 63--97\% of the clauses for every instance with $w\ge 5$. The CP model is small: $nw$ integer variables and one counting constraint per pair. The ILP model has as many AND constraints as there are (pair, group, week) triples.
+Table~\ref{tab:size} gives the size of the three models, computed by a script that mirrors the encoder and checked against the sizes logged by the program (\inst{10-3-13}: 13\,980 variables and 2\,386\,752 clauses; \inst{10-6-7}: 24\,540 and 2\,268\,696; \inst{11-11-12}: 169\,037 and 27\,518\,825). Clause~(10) dominates the CNF: it is 63--97\% of the clauses for every instance with $w\ge 5$. The CP model has $nw$ integer variables and one counting constraint per pair. The ILP model has as many AND constraints as there are (pair, group, week) triples.
 
 \begin{table*}[pos=htbp]
 \centering
 \caption{Model sizes. ``(10) share'' is the fraction of CNF clauses that come from clause (10). $^{\dagger}$From the program log; CP and ILP sizes of \inst{11-11-12} exclude Liu's table constraints.}
 \label{tab:size}
 \small
-\begin{tabular}{l|rrr|rr|rr}
+\begin{tabular}{lrrrrrrr}
 \toprule
- & \multicolumn{3}{c|}{SAT (CNF)} & \multicolumn{2}{c|}{CP} & \multicolumn{2}{c}{ILP} \\
+ & \multicolumn{3}{c}{SAT (CNF)} & \multicolumn{2}{c}{CP} & \multicolumn{2}{c}{ILP} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
 Instance & Variables & Clauses & (10) share & Variables & Constraints & Binaries & Linear rows \\
 \midrule
 \csname @@input\endcsname tables/size.tex 
@@ -318,7 +316,7 @@ Instance & Variables & Clauses & (10) share & Variables & Constraints & Binaries
 \end{tabular}
 \end{table*}
 
-Figure~\ref{fig:size} relates model size and time. Size alone does not explain the SAT time: \inst{11-11-12} has the largest formula (27.5 million clauses, 2\,GB of memory) but is solved in 39\,s thanks to Liu's fixed pattern, while \inst{6-3-8} and \inst{6-5-5}, with fewer than 100\,000 clauses, take 381--1349\,s. For ILP the time grows with the number of AND constraints much more regularly. Figure~\ref{fig:memory} shows peak memory: CP stays below 400\,MB in every run, with a median of 65\,MB; SAT has a median of 102\,MB and 2\,GB for \inst{11-11-12}; ILP has the highest median (198\,MB) and reaches 2\,GB on \inst{19-10-2}.
+Figure~\ref{fig:size} relates model size and time. The size of the formula does not predict the SAT time. \inst{11-11-12} has the largest formula (27.5 million clauses, 2\,GB of memory) and is solved in 39\,s, while \inst{6-3-8} and \inst{6-5-5}, with fewer than 100\,000 clauses each, take 381 and 1349\,s. The ILP time grows more regularly with the number of AND constraints. Figure~\ref{fig:memory} shows peak memory: CP stays below 400\,MB in every run, with a median of 65\,MB; SAT has a median of 102\,MB and 2\,GB for \inst{11-11-12}; ILP has the highest median (198\,MB) and reaches 2\,GB on \inst{19-10-2}.
 
 \begin{figure*}[pos=htbp]
 \centering
@@ -336,18 +334,19 @@ Figure~\ref{fig:size} relates model size and time. Size alone does not explain t
 
 \subsection{Comparison with the earlier configuration and with the paper}
 
-Table~\ref{tab:history} puts the present results beside an earlier 30\,s run of the same code base (commit \texttt{2ace861}, before the aggregated and conjectured constraints, wall-clock time) and the times published by Kieu et al.~\cite{kieu2026} and Liu et al.~\cite{liu2019}. The numbers come from different limits and time measures, so only large differences are meaningful. The aggregated constraints help CP most on tight instances (\inst{7-7-8}: 5.76\,s before, 1.98\,s now) and leave the SAT times unchanged, as expected since SAT already derives them. The present ILP solves \inst{8-4-7}, \inst{9-4-8} and \inst{10-9-3}, which it could not do in 30\,s, but only because of the larger limit.
+Table~\ref{tab:history} puts the present results beside an earlier 30\,s run of the same code base (commit \texttt{2ace861}, before the aggregated and conjectured constraints, wall-clock time) and the times published by Kieu et al.~\cite{kieu2026} and Liu et al.~\cite{liu2019}. The numbers come from different limits and time measures, so only large differences are meaningful. The aggregated constraints help CP most on the tight \inst{7-7-8} (5.76\,s before, 1.98\,s now) and leave the SAT times unchanged, which fits the fact that the pruned clause~(10) already contains them. The present ILP answers \inst{8-4-7}, \inst{9-4-8} and \inst{10-9-3} only because the limit is larger: each takes more than 30\,s.
 
-Against the paper, our SAT time on \inst{7-7-8} (43.3\,s) is ten times the published 4.4\,s, while on \inst{11-11-12} it is four times faster (38.9\,s against 147\,s) because of Liu's fixed pattern. The paper reports the best run over every permutation of the constraint sets, which can change Kissat's search by orders of magnitude; our implementation uses one fixed order. Earlier runs with 900\,s (reported in the repository documentation) prove \inst{6-6-7} unsatisfiable with SAT in 384.6\,s of CPU and with ILP in 624\,s, against 2.7\,s in the paper.
+Against the paper, our SAT time on \inst{7-7-8} (43.3\,s) is ten times the published 4.4\,s, while on \inst{11-11-12} it is four times faster (38.9\,s against 147\,s). The paper does not state which of Liu's constraints it used on \inst{11-11-12}, so we cannot say how much of this gap comes from the fixed pattern. The paper reports the best run over every permutation of the constraint sets, which can change Kissat's search by orders of magnitude; our implementation uses one fixed order. Earlier runs with 900\,s (reported in the repository documentation) prove \inst{6-6-7} unsatisfiable with SAT in 384.6\,s of CPU time and with ILP in 624\,s of wall time, against 2.7\,s in the paper.
 
 \begin{table}[pos=htbp]
 \centering
-\caption{Present results against an earlier configuration of the same code (30\,s, wall time, commit \texttt{2ace861}) and published times (seconds). T = timeout.}
+\caption{Present results against an earlier configuration of the same code (30\,s, wall time, commit \texttt{2ace861}) and published times. Times in seconds; T = timeout.}
 \label{tab:history}
 \small
-\begin{tabular}{l|rrr|rrr|rr}
+\begin{tabular}{lrrrrrrrr}
 \toprule
- & \multicolumn{3}{c|}{Earlier (30\,s)} & \multicolumn{3}{c|}{Present (1800\,s)} & \multicolumn{2}{c}{Published} \\
+ & \multicolumn{3}{c}{Earlier (30\,s)} & \multicolumn{3}{c}{Present (1800\,s)} & \multicolumn{2}{c}{Published} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}
 Instance & SAT & CP & ILP & SAT & CP & ILP & SAT~\cite{kieu2026} & CP~\cite{liu2019} \\
 \midrule
 \inst{5-3-6} & 0.32 & 0.05 & 1.58 & 0.35 & 0.08 & 6.34 & & \\
@@ -369,30 +368,34 @@ Instance & SAT & CP & ILP & SAT & CP & ILP & SAT~\cite{kieu2026} & CP~\cite{liu2
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{Why CP is fastest.} The CP model represents~(1) by the domain of $X_{i,l}$ and~(10) by one counting constraint per pair instead of $w^2g^2$ clauses; \texttt{distribute} and \texttt{allDiff} propagate the group sizes and the implied sets globally. With $=1$ on tight instances, every pair that has not met yet forces a meeting, which prunes strongly (\inst{7-7-8}). Its weakness is the lack of learning: on \inst{6-5-5}, a satisfiable non-tight instance with five weeks, it searches for 1800\,s without success while Kissat finds a schedule in 381\,s.
+\subsection{CP: compact model, no learning}
+The CP model represents~(1) by the domain of $X_{i,l}$ and~(10) by one counting constraint per pair instead of $w^2g^2$ clauses; \texttt{distribute} and \texttt{allDiff} propagate the group sizes and the implied sets globally. With $=1$ on tight instances, every pair that has not met yet forces a meeting, which prunes strongly (\inst{7-7-8}). CP does not learn from failures: on \inst{6-5-5}, a satisfiable non-tight instance with five weeks, it searches for 1800\,s without success while Kissat finds a schedule in 381\,s.
 
-\textbf{Why SAT is the most robust.} Kissat answers the most instances, and its time grows with the hardness of the instance rather than with the size of the formula (Figure~\ref{fig:size}a). Its limit is the size of clause~(10): \inst{11-11-12} already needs 27.5 million clauses and 2\,GB, and the documentation reports 5.6\,GB for \inst{13-13-14}.
+\subsection{SAT: most answers, largest formulas}
+Kissat answers the most instances, and its time does not follow the size of the formula (Figure~\ref{fig:size}a). Memory limits it before time does on the largest instances, because clause~(10) grows as $O(w^2g^2n^2)$: \inst{11-11-12} already needs 27.5 million clauses and 2\,GB, and the documentation reports 5.6\,GB for \inst{13-13-14}.
 
-\textbf{Why ILP is slow.} The LP relaxation of the AND linearisation is almost void: $x_{i,k,l}=1/g$ satisfies every row with all $z=0$, so branch-and-bound gets no guidance from the bound and works as an enumeration with propagation. The clique rows of the implied sets help on larger instances (Table~\ref{tab:ab}), but not enough: ILP is one to three orders of magnitude slower than CP on \inst{8-4-7}, \inst{9-4-8}, \inst{10-9-3} and \inst{19-10-2}. On the other hand Gurobi is deterministic and solves \inst{6-5-5}, which CP does not.
+\subsection{ILP: a relaxation without information}
+The LP relaxation of the AND linearisation is almost void: $x_{i,k,l}=1/g$ satisfies every row with all $z=0$, so branch-and-bound gets no guidance from the bound and works as an enumeration with propagation. The clique rows of the implied sets help on larger instances (Table~\ref{tab:ab}), but not enough: ILP is one to three orders of magnitude slower than CP on \inst{8-4-7}, \inst{9-4-8}, \inst{10-9-3} and \inst{19-10-2}. Gurobi still answers \inst{6-5-5}, which CP does not.
 
-\textbf{Threats to validity.} Each pair was run once; the instances are 20 of the 66 in the paper; the earlier and published times were measured under other limits and time measures. Conjectural instances (\inst{11-11-12}) would never be reported unsatisfiable, by design.
+\subsection{Threats to validity}
+Each pair was run once; the instances are 20 of the 66 in the paper; the earlier and published times were measured under other limits and time measures. Conjectural instances (\inst{11-11-12}) would never be reported unsatisfiable, by design.
 
 \section{Limitations and future work}
 \label{sec:future}
 
-The assignment suggests several extensions that this project did not implement; we list them as future work rather than report numbers we did not measure:
+The assignment suggests extensions that this project did not implement:
 \begin{itemize}[leftmargin=*]
-\item \textbf{More solvers.} CPLEX MIP on the same ILP model and Google OR-Tools CP-SAT on the CP model, to separate the effect of the model from that of the solver engine.
-\item \textbf{AMO/ALO encodings.} Clause set~(1) uses the pairwise AMO; binary, commander, product and sequential-counter AMO encodings (e.g.\ through PySAT~\cite{pysat}) could reduce clauses for large $g$, and other cardinality encodings could replace the NSC.
-\item \textbf{A compact form of clause (10).} Auxiliary ``meeting'' variables per pair and week would reduce (10) from $O(w^2g^2n^2)$ to $O(wgn^2)$ clauses and remove the memory limit of the SAT approach, at the cost of departing from the NSE model.
-\item \textbf{Constraint orders and repetitions.} Measuring the permutations of the constraint sets, as the paper does, and repeating each run, would explain the gap on \inst{7-7-8} and \inst{6-6-7}.
-\item \textbf{Full benchmark.} Running all 66 instances of the paper with a 900\,s limit and CPU time.
+\item running CPLEX MIP on the ILP model and Google OR-Tools CP-SAT on the CP model, to separate the effect of the model from that of the solver engine;
+\item replacing the pairwise AMO of clause set~(1) with binary, commander, product or sequential-counter encodings (e.g.\ through PySAT~\cite{pysat}), which use fewer clauses for large $g$, and trying other cardinality encodings in place of the NSC;
+\item adding auxiliary ``meeting'' variables per pair and week, which would reduce clause~(10) from $O(w^2g^2n^2)$ to $O(wgn^2)$ clauses and lift the memory limit of SAT, at the cost of leaving the NSE model;
+\item measuring the permutations of the constraint sets, as the paper does, and repeating each run, to explain the gap on \inst{7-7-8} and \inst{6-6-7};
+\item running all 66 instances of the paper with a 900\,s limit.
 \end{itemize}
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We implemented the NSE model of Kieu, Nguyen and To in three paradigms on one shared layout and checked that the written specification and the implementation describe the same method. On 20 instances with up to 1800\,s, SAT answered 18 instances, CP 17 and ILP 14, with every schedule validated and no conflicting answer. CP is the fastest on most instances and on the hard tight ones, SAT is the most robust and, with ILP, the only one to solve \inst{6-5-5}, and ILP is limited by the weak relaxation of the pairing constraint. Aggregated, implied constraints are worth adding to CP and ILP but not to SAT, which learns them.
+We expressed the NSE model of Kieu, Nguyen and To in SAT, CP and ILP on one shared layout of fixed placements, so that the three solvers accept the same schedules and differ only in how they search. On 20 instances with up to 1800\,s, SAT answered 18 instances, CP 17 and ILP 14, every schedule passed the validator and no two solvers disagreed. CP was the fastest on 13 instances and on both tight instances, SAT answered every instance CP answered and also \inst{6-5-5}, and ILP was limited by the weak relaxation of the pairing constraint. Implied, aggregated constraints sped up CP and ILP on most A/B instances; SAT does not need them because the pruned clause~(10) already contains them. The study is limited to one run per instance and 20 of the 66 benchmark instances; extending it to the full benchmark and to CPLEX MIP and CP-SAT is the next step.
 
 \section*{Acknowledgements}
 This work was carried out as Assignment~2 of the course \emph{Modern Problems in Computer Science} (first semester 2026--2027) under the supervision of Dr.~\VN{Tô Văn Khánh}, VNU University of Engineering and Technology.
