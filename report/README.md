@@ -21,3 +21,6 @@ python3 scripts/tables.py
 python3 scripts/figures.py   # needs: pip install cnsplots
 latexmk -pdf main.tex        # needs TeX Live with els-cas-templates and vntex
 ```
+
+Alternatively, compile the report from this directory with `nice -n 10 tectonic main.tex`.
+Tectonic downloads missing template and font files on its first run.

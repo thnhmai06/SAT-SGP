@@ -7,6 +7,8 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{capt-of}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage[nocaptions]{vntex}
@@ -17,6 +19,8 @@
 % for the Vietnamese-diacritic text that actually needs it.
 \usepackage[T1]{fontenc}
 \newcommand{\VN}[1]{{\fontencoding{T5}\selectfont #1}}
+% Use explicit accent commands inside \VN so the legacy T5 fonts also work
+% with XeTeX, which does not apply inputenc's Unicode-to-accent conversion.
 % cas-common's \creditauthor stores its argument via x-type (fully expanding)
 % expl3 expansion, which cannot pass through \VN's \fontencoding/\selectfont
 % switch unexpanded. Redefine it to store the argument unexpanded (n-type)
@@ -81,11 +85,11 @@
   numbers=none,
 }
 
-\shortauthors{\VN{Mai Hải Thành, Bùi Đình Cảnh}}
+\shortauthors{\VN{Mai H\h{a}i Th\`{a}nh, B\`{u}i \DJ{}\`{i}nh C\h{a}nh}}
 \shorttitle{SAT, CP and ILP for the Social Golfer Problem on the NSE encoding}
 
 \ExplSyntaxOn
-\cs_set:Npn \__first_footerline: { \group_begin: \small\sffamily \VN{Mai~Hải~Thành,~Bùi~Đình~Cảnh}~·~November~2026 \group_end: }
+\cs_set:Npn \__first_footerline: { \group_begin: \small\sffamily \VN{Mai~H\h{a}i~Th\`{a}nh,~B\`{u}i~\DJ{}\`{i}nh~C\h{a}nh}~\textperiodcentered~November~2026 \group_end: }
 \cs_set:Npn \__cas_head: {
   \parbox{\textwidth}
   {
