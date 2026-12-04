@@ -1,0 +1,308 @@
+% Compile from report/: nice -n 10 tectonic slides.tex
+% Vietnamese presentation requested by the authors; references point to the English report.
+\documentclass{article}
+\usepackage[paperwidth=960pt,paperheight=540pt,left=54pt,right=54pt,top=24pt,bottom=25pt]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{TeX Gyre Heros}}
+\usepackage{amsmath,amssymb,booktabs,array,enumitem,xcolor,hyperref}
+\hypersetup{colorlinks=false,pdfborder={0 0 0},pdftitle={Bài toán Social Golfer: SAT, CP và ILP trên mã hóa NSE},pdfauthor={Mai Hai Thanh and Bui Dinh Canh}}
+\definecolor{techblue}{HTML}{1253A4}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{10pt}
+\raggedright
+\hyphenpenalty=10000
+\setlength{\tabcolsep}{12pt}
+\setlist[itemize]{leftmargin=25pt,itemsep=12pt,topsep=6pt,parsep=0pt,label=\textbullet}
+\newcommand{\body}{\fontsize{25}{32}\selectfont}
+\newcommand{\compact}{\fontsize{22}{28}\selectfont}
+\newcommand{\smallcopy}{\fontsize{19}{25}\selectfont}
+\newcommand{\point}[2]{\textbf{#1}\quad #2\par}
+\newcommand{\source}{}
+\newenvironment{slide}[2]{%
+  \clearpage\renewcommand{\source}{#2}%
+  {\setlength{\fboxsep}{12pt}%
+  \colorbox{techblue}{\parbox{\dimexpr\linewidth-24pt\relax}{%
+    \raggedright\color{white}\fontsize{35}{41}\selectfont\bfseries\strut #1\strut}}\par}%
+  \vspace{10pt}\body
+}{%
+  \vfill\par\vspace{8pt}%
+  {\fontsize{14}{18}\selectfont\color{black!70}\source\hfill\thepage\par}%
+}
+\begin{document}
+
+% 1
+\begin{slide}{Bài toán Social Golfer}{Bài tập lớn 2 | Các vấn đề hiện đại KHMT | Tháng 12/2026}
+\vspace{18pt}
+{\fontsize{52}{60}\selectfont\bfseries SAT, CP và ILP\\trên mã hóa NSE\par}
+\vspace{18pt}
+Cùng tập lịch hợp lệ, ba cách biểu diễn mô hình
+\vspace{26pt}
+\par Mai Hải Thành (24021627)\quad Bùi Đình Cảnh (24021392)
+\par\smallcopy Giảng viên hướng dẫn: TS. Tô Văn Khánh\\
+Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội
+\end{slide}
+
+% 2
+\begin{slide}{Xếp lịch để mỗi cặp không gặp lại}{Báo cáo, mục 2 | Ký hiệu bộ dữ liệu: g-p-w}
+\point{Đầu vào}{$n=gp$ người, $g$ nhóm, mỗi nhóm $p$ người, trong $w$ tuần.}
+\point{Điều kiện}{Mỗi người thuộc đúng một nhóm mỗi tuần; mỗi cặp gặp tối đa một lần.}
+\begin{center}\compact
+\begin{tabular}{llll}
+\toprule
+\multicolumn{4}{c}{Lịch hợp lệ 3-3-4: mỗi cột là một tuần}\\
+\midrule
+Tuần 1 & Tuần 2 & Tuần 3 & Tuần 4\\
+1 2 3 & 1 4 7 & 1 5 9 & 1 6 8\\
+4 5 6 & 2 5 8 & 2 6 7 & 2 4 9\\
+7 8 9 & 3 6 9 & 3 4 8 & 3 5 7\\
+\bottomrule
+\end{tabular}\end{center}
+\point{Cận đếm}{$w(p-1)\le n-1$. Dấu bằng (\emph{tight}): mọi cặp gặp đúng một lần.}
+\end{slide}
+
+% 3
+\begin{slide}{Một cấu trúc chung, ba cách biểu diễn}{Báo cáo, mục 1, 3 và 4 | src/Solvers/Common/Layout.cs}
+\point{Layout chung}{Ô cố định, tập khác nhóm, cặp cùng nhóm và bảng giá trị cho phép.}
+\begin{center}\compact
+\begin{tabular}{>{\raggedright\arraybackslash}p{220pt}>{\raggedright\arraybackslash}p{510pt}}
+\toprule
+SAT / Kissat & Biến Boolean, mệnh đề CNF, bộ đếm NSC\\[8pt]
+CP / CP Optimizer & Biến nhóm nguyên, ràng buộc toàn cục và đếm\\[8pt]
+ILP / Gurobi & Biến nhị phân, biến AND, ràng buộc tuyến tính\\
+\bottomrule
+\end{tabular}\end{center}
+\point{Nhóm xây dựng}{Mô hình C\#/.NET 10, giao tiếp bộ giải, kiểm tra nghiệm độc lập và công cụ thực nghiệm.}
+\smallcopy Ba cách biểu diễn chấp nhận cùng tập lịch theo layout. Bộ giải và ràng buộc khác nhau nên chưa tách riêng được ảnh hưởng của SAT, CP hay ILP.
+\end{slide}
+
+% 4
+\begin{slide}{SAT: gán nhóm và cấm gặp lại}{Báo cáo, mục 3.1 và 4.2 | SatEncoder}
+\point{Biến}{$G_{i,k,l}$: người $i$ thuộc nhóm $k$ trong tuần $l$.}
+\point{Đúng một nhóm}{ALO: ít nhất một; AMO từng cặp: tối đa một.}
+\[
+\bigvee_{k=1}^{g}G_{i,k,l}
+\qquad
+\neg G_{i,k,l}\vee\neg G_{i,k',l}\quad(k<k')
+\]
+\point{Cấm gặp lại}{Với $i<j$, $l<l'$, cấm hai lần cùng nhóm:}
+\[
+\neg G_{i,k,l}\vee\neg G_{j,k,l}\vee
+\neg G_{i,k',l'}\vee\neg G_{j,k',l'}.
+\]
+\smallcopy NSC đếm người trong nhóm. Ô cố định dùng mệnh đề đơn; cặp khác/cùng nhóm dùng mệnh đề hai literal; bảng dùng chọn dòng và kéo theo. DIMACS $\to$ Kissat 4.0.4.
+\end{slide}
+
+% 5
+\begin{slide}{NSC bảo đảm mỗi nhóm đúng p người}{Báo cáo, mục 3.2 | Counter.Exactly | Mệnh đề NSE (2)--(9)}
+Xét một nhóm trong một tuần, đặt $X_i=G_{i,k,l}$.
+\[
+R_{i,j}\;\Longleftrightarrow\;
+\text{ít nhất }j\text{ biến trong }X_1,\ldots,X_i\text{ nhận giá trị đúng.}
+\]
+\begin{itemize}
+\item Mệnh đề (2)--(7) lan truyền số đếm tiền tố theo hai chiều.
+\item Mệnh đề (8) yêu cầu ít nhất $p$; (9) không cho vượt quá $p$.
+\item Bộ đếm tam giác dùng $p(n-1)-p(p-1)/2$ biến phụ cho mỗi nhóm/tuần.
+\end{itemize}
+\smallcopy Đã cài đặt New Sequential Counter (NSC). Ràng buộc gán nhóm dùng AMO từng cặp; chưa thực nghiệm các mã hóa AMO khác.
+\end{slide}
+
+% 6
+\begin{slide}{Phá đối xứng bằng cách cố định nhãn}{Báo cáo, mục 3.3 | Layout: SB1, SB2, C8 và C9}
+\point{SB1}{Tuần 1: chia người chơi thành các khối $p$ người liên tiếp.}
+\point{SB2}{Từ tuần 2, người $i$ ở nhóm $i$, với $i\le\min(g,p)$.}
+\vspace{6pt}
+\textbf{Với họ tight $p$-$p$-$(p+1)$:}
+\begin{itemize}
+\item C8: người $j>p$ đi qua các nhóm khác nhau ở tuần $2,\ldots,w$.
+\item C9: tuần 2, cố định người $j>p$ vào nhóm $((j-1)\bmod p)+1$.
+\end{itemize}
+\smallcopy SB1/SB2 cho phép đổi nhãn nghiệm về dạng chuẩn. C8/C9 là các phép rút gọn đã được chứng minh trong tài liệu nguồn. Ba bộ giải dùng chung cách cố định này.
+\end{slide}
+
+% 7
+\begin{slide}{Mẫu Liu cho một số họ tight}{Báo cáo, mục 3.3 | docs/solution.md, phụ lục A | Chi tiết: trang 19}
+\begin{center}\compact
+\begin{tabular}{>{\raggedright\arraybackslash}p{160pt}>{\raggedright\arraybackslash}p{570pt}}
+\toprule
+Họ bài toán & Cấu trúc bổ sung đã cài đặt\\
+\midrule
+8-8-9 & Cố định và phân biệt các đường chéo (C15/C16)\\[9pt]
+9-9-10 & $GS_2$ đối xứng, chéo khác nhau, hàng cố định (C10/C11)\\[9pt]
+$p\ge11$ nguyên tố & Cố định $GS_2$; bảng các hàng cho phép (C13/C14)\\
+\bottomrule
+\end{tabular}\end{center}
+\point{Dựng $GS_2$}{Quay lui điền hình vuông Latin đối xứng; bảo đảm hàng, cột và đường chéo không lặp giá trị.}
+\point{Trạng thái}{Đánh dấu \texttt{Conjectural}. Không có nghiệm trong mô hình hạn chế chưa chứng minh bài toán gốc vô nghiệm.}
+\end{slide}
+
+% 8
+\begin{slide}{Rút gọn mệnh đề bằng ô cố định}{Báo cáo, mục 3.4 | SatEncoder.AddPairings | data/model-size.csv}
+Xét $F=\neg A\vee\neg B\vee\neg C\vee\neg D$:
+\begin{itemize}
+\item Biến đã cố định bằng sai: literal phủ định bằng đúng, bỏ cả mệnh đề đã thỏa.
+\item Biến đã cố định bằng đúng: chỉ bỏ literal phủ định bằng sai.
+\end{itemize}
+\[
+A=B=\mathrm{true}\quad\Longrightarrow\quad\neg C\vee\neg D.
+\]
+\point{Tác dụng}{Giữ nguyên tập lịch; sinh ít mệnh đề hơn và mệnh đề ngắn hơn.}
+\compact Mô hình 7-7-8: \textbf{736.715 mệnh đề}, trong đó 647.199 mệnh đề về cặp. Số lượng này chưa đo được mức tăng tốc do rút gọn.
+\end{slide}
+
+% 9
+\begin{slide}{CP dùng ràng buộc toàn cục}{Báo cáo, mục 4.3 và 4.5 | CpoWriter | IBM CP Optimizer 22.2}
+\point{Biến nhóm}{$X_{i,l}\in\{0,\ldots,g-1\}$: mỗi người tự động có đúng một nhóm.}
+\point{Số người}{Mỗi tuần có một \texttt{distribute}, buộc mỗi nhóm đủ $p$ người.}
+\[
+\sum_l [X_{i,l}=X_{j,l}]\le1
+\quad\text{hoặc }=1\text{ nếu }w(p-1)=n-1.
+\]
+\point{Cấu trúc chung}{Tập khác nhóm $\to$ \texttt{allDiff}; cặp cùng nhóm $\to$ đẳng thức; bảng $\to$ \texttt{allowedAssignments}.}
+\smallcopy Những người cùng nhóm trong một tuần đã cố định phải tách nhóm về sau. Bao gồm C12 từ tuần 2 cố định của họ $p$-$p$-$(p+1)$.
+\end{slide}
+
+% 10
+\begin{slide}{ILP: mô hình khả thi nhị phân}{Báo cáo, mục 4.4 và 4.5 | NseModel | Gurobi 13.0.3}
+\setlist[itemize]{itemsep=8pt}
+{\compact Biến nhị phân $x$: thuộc nhóm; $z$: hai người cùng nhóm.\par}
+\begin{align*}
+\sum_k x_{i,k,l}&=1, & \sum_i x_{i,k,l}&=p,\\
+z_{i,j,k,l}&=x_{i,k,l}\land x_{j,k,l}, & \sum_{k,l}z_{i,j,k,l}&\le1.
+\end{align*}
+\begin{itemize}
+\item AND biểu diễn việc gặp nhau; ô cố định trở thành cận biến.
+\item Tập khác nhóm dùng hàng clique: $\sum_{c\in D}x_{c,k}\le1$; dùng $=1$ nếu $|D|=g$.
+\item Cặp cùng nhóm dùng đẳng thức; bảng chọn một dòng hợp lệ.
+\end{itemize}
+\smallcopy Không có hàm mục tiêu. A/B loại điều kiện gặp đúng một lần; giữ $\le1$.
+\end{slide}
+
+% 11
+\begin{slide}{A/B xác định bổ sung nào có ích}{Báo cáo, mục 4.5 | Cùng bộ dữ liệu, giới hạn 120 s; thời gian CPU (giây)}
+\begin{center}\compact
+\begin{tabular}{llrrr}
+\toprule
+Bộ giải & Bộ dữ liệu & Ban đầu & + tập khác & + gặp đúng 1 lần\\
+\midrule
+CP & 7-7-8 & 5.60 & 5.90 & \textbf{2.00}\\[6pt]
+ILP & 8-4-6 & 25.10 & \textbf{15.00} & ---\\[6pt]
+ILP & 9-4-7 & 57.00 & \textbf{49.30} & ---\\[6pt]
+ILP & 5-3-6 & 1.50 & 6.10 & ---\\[6pt]
+ILP & 5-3-7 & 22.20 & 19.80 & 62.60\\
+\bottomrule
+\end{tabular}\end{center}
+\point{CP}{Gặp đúng một lần giúp rõ trên 7-7-8; riêng các tập khác nhóm chưa cho thấy tăng tốc.}
+\point{ILP}{Giữ hàng clique vì có lợi trên ca lớn dù có ca chậm hơn; bỏ đẳng thức gặp đúng một lần.}
+\end{slide}
+
+% 12
+\begin{slide}{Kiểm tra nghiệm và đo toàn bộ lần chạy}{Báo cáo, mục 4--5 và phụ lục A | src/Evaluation/Benchmark; report/scripts}
+\point{Quy trình}{Dữ liệu $\to$ layout $\to$ mô hình $\to$ bộ giải $\to$ giải mã lịch.}
+\point{Kiểm tra độc lập}{Đủ tuần, đúng cỡ nhóm, mỗi người xuất hiện đúng một lần mỗi tuần; không lặp cặp.}
+\point{Đo lường}{Quản lý tiến trình con; ghi CPU dựng + giải, thời gian thực, trạng thái và bộ nhớ đỉnh của cây tiến trình.}
+\point{Phân tích}{CSV $\to$ kích thước mô hình, bảng, hình (Python/cnsplots); đối chiếu số đếm với nhật ký chạy.}
+\smallcopy Công cụ hỗ trợ: CLI, hiển thị trực tiếp, dò giới hạn kích thước, kiểm thử và đối chiếu đặc tả với mã nguồn. Mọi lịch công bố đều qua kiểm tra.
+\end{slide}
+
+% 13
+\begin{slide}{20 bộ dữ liệu, giới hạn tăng theo đợt}{Báo cáo, mục 5 | data/final-results.csv}
+\point{Dữ liệu}{20/66 bộ của bài báo; 6--190 người, 2--13 tuần. Có 3 ca vô nghiệm và 2 ca tight.}
+\point{Máy đo}{Intel Core i7-11370H, RAM 15 GB, Linux 6.18, .NET 10. Mỗi bộ giải một luồng; chạy tuần tự.}
+\point{Chạy lại}{Giới hạn thời gian thực 300 $\to$ 900 $\to$ 1800 s cho ca chưa có đáp án; mỗi lần bắt đầu từ đầu.}
+\point{Số liệu báo cáo}{CPU của lần chạy được giữ lại, gồm dựng mô hình; không cộng các lần hết giờ trước đó.}
+\smallcopy S: lịch hợp lệ; U: chứng minh vô nghiệm; TO: hết giờ chưa có đáp án. Thời gian CPU khác thời gian thực.
+\end{slide}
+
+% 14
+\begin{slide}{SAT phủ rộng; CP giải nhanh nhiều ca}{Báo cáo, mục 6.1 | data/final-results.csv | Toàn bộ 20 bộ dữ liệu}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Chỉ số & SAT & CP & ILP\\
+\midrule
+Có đáp án (S + U) & \textbf{18/20} & 17/20 & 14/20\\[12pt]
+Trong 10 giây CPU & 14 & \textbf{16} & 9\\[12pt]
+PAR-2 (s), càng thấp càng tốt & \textbf{451.61} & 554.44 & 1250.44\\
+\bottomrule
+\end{tabular}
+\end{center}
+\point{Độ phủ}{SAT giải được mọi ca CP giải được, thêm 6-5-5. Cả ba chưa giải được hai ca.}
+\smallcopy PAR-2 tính mỗi ca hết giờ là 3600 s. CP có 13 giá trị CPU thấp nhất; chênh lệch dưới 0,1 s xem như hòa về thực tiễn, chưa đủ kết luận thắng.
+\end{slide}
+
+% 15
+\begin{slide}{Các ca tiêu biểu cho thấy điểm mạnh}{Báo cáo, mục 6 | data/final-results.csv | Giây CPU; TO: hết giờ}
+\begin{center}\compact
+\begin{tabular}{lrrrl}
+\toprule
+Bộ dữ liệu & SAT & CP & ILP & Đặc điểm\\
+\midrule
+7-7-8 & 43.32 & 1.98 & TO & Tight\\[6pt]
+11-11-12 & 38.89 & 3.48 & TO & Tight; có giả thuyết Liu\\[6pt]
+9-4-8 & 5.11 & 0.27 & 1483.84 & CP/ILP chênh lệch lớn\\[6pt]
+8-3-10 & 7.35 & 9.22 & TO & SAT có CPU thấp nhất\\[6pt]
+6-3-8 & 1348.67 & 272.50 & TO & Đạt cận số tuần\\[6pt]
+6-5-5 & 380.96 & TO & 1027.65 & SAT và ILP tìm được lịch\\
+\bottomrule
+\end{tabular}\end{center}
+\point{Chưa có đáp án}{10-3-13 và 10-6-7: cả ba hết giờ.}
+\smallcopy Ba ca vô nghiệm đều được mọi bộ giải chứng minh. Hết giờ không chứng minh có nghiệm hay vô nghiệm.
+\end{slide}
+
+% 16
+\begin{slide}{Kích thước chưa quyết định thời gian}{Báo cáo, mục 6.4 và 7 | CSV kích thước và nhật ký chạy}
+\point{SAT}{11-11-12: 27,5 triệu mệnh đề, 38.89 s, khoảng 2 GB.\\
+6-3-8: 91.992 mệnh đề, 1348.67 s. Mô hình nhỏ chưa chắc giải nhanh.}
+\point{CP}{Mô hình đếm cặp gọn; trung vị bộ nhớ đỉnh khoảng 65 MB. Đẳng thức trên ca tight có bằng chứng A/B.}
+\point{ILP}{Ràng buộc AND cục bộ cho phép $z=0$ khi hai biến chưa cố định bằng $1/g$; có thể làm yếu việc cắt nhánh.}
+\vspace{4pt}
+\smallcopy Ví dụ ILP chưa phải nghiệm của toàn bộ bài toán thư giãn. Chưa đo nút tìm kiếm hay lát cắt để xác định nguyên nhân. Không lần chạy nào chạm giới hạn bộ nhớ.
+\end{slide}
+
+% 17
+\begin{slide}{Giới hạn và hướng phát triển}{Báo cáo, mục 7.4 và 8}
+\begin{itemize}
+\item Mỗi cặp dữ liệu/bộ giải chỉ giữ một lần đo; chưa biết độ dao động. Chưa ghi rõ quy tắc chọn 20/66 bộ dữ liệu.
+\item Mỗi phương pháp có một bộ giải và cách biểu diễn riêng; kết quả chỉ so sánh các bản cài đặt này.
+\item Số đo cũ và bài báo dùng máy, thiết lập hoặc giới hạn khác; chỉ dùng để tham khảo.
+\end{itemize}
+\point{Tiếp theo}{Lặp phép đo có kiểm soát; chạy đủ 66 ca; thử thêm bộ giải và mã hóa AMO.}
+\smallcopy CPLEX MIP, OR-Tools CP-SAT, biến gặp nhau cho SAT và hoán vị thứ tự ràng buộc là hướng phát triển, chưa phải phần đã cài đặt.
+\end{slide}
+
+% 18
+\begin{slide}{Kết luận từ phần việc đã thực hiện}{Báo cáo, mục 9 | github.com/thnhmai06/SAT-SGP}
+\point{Đã xây dựng}{Ba biểu diễn NSE, layout chung, rút gọn mệnh đề, ràng buộc suy ra, kiểm tra nghiệm và công cụ đo.}
+\point{Đã đo}{SAT: 18 ca. CP: 17 ca, gồm 16 ca dưới 10 giây CPU. ILP: 14 ca, có 6-5-5 mà CP bỏ lỡ.}
+\point{Rút ra}{Điều kiện gặp đúng một lần giúp CP trên 7-7-8. Các tập ràng buộc bổ sung có hiệu quả khác nhau, cần đánh giá A/B.}
+\vspace{12pt}
+\textbf{Cùng tập lịch hợp lệ chưa có nghĩa là tìm kiếm nhanh như nhau.}
+\par\smallcopy Mã nguồn, dữ liệu và chương trình dựng báo cáo:\\
+\url{https://github.com/thnhmai06/SAT-SGP}
+\end{slide}
+
+% 19: backup details.
+\begin{slide}{Phụ lục: các cấu trúc Liu trong mã nguồn}{docs/solution.md, phụ lục A | Layout.AddEven/AddNine/AddPrime; Square.Liu}
+\compact
+$GS_2$: nhóm của khối $p$ người thứ hai trong các tuần $2,\ldots,p+1$.
+\begin{itemize}[itemsep=12pt]
+\item \textbf{C12 (suy ra):} người cùng nhóm ở tuần 2 cố định phải tách nhóm về sau; dùng cho mọi ca $p$-$p$-$(p+1)$.
+\item \textbf{$p=8$:} C15 cố định đường chéo $GS_2$ vào nhóm 1; C16 yêu cầu đường chéo của mỗi khối sau có giá trị khác nhau.
+\item \textbf{$p=9$:} C10 tạo đối xứng; C11 yêu cầu chéo khác nhau; cố định thêm một hàng theo mẫu Liu.
+\item \textbf{$p\ge11$ nguyên tố:} quay lui dựng hình vuông Latin đối xứng, cố định $GS_2$, giới hạn khối sau bằng bảng hàng (C13/C14).
+\end{itemize}
+\smallcopy Trừ C12 suy ra, các hạn chế bổ sung trên là giả thuyết. Nếu mô hình hạn chế vô nghiệm, trả Unknown (chưa xác định), không trả UNSAT.
+\end{slide}
+
+% 20
+\begin{slide}{Phụ lục: nguồn và phân công}{Tài liệu, khai báo đầy đủ: report/main.tex | Không sinh thêm số liệu thực nghiệm}
+\compact
+\point{Mô hình}{Kieu, Nguyen và To (2026), \emph{An efficient SAT encoding for solving the Social Golfer Problem}. RAIRO--OR 60, 173--199. DOI: 10.1051/ro/2025155.}
+\point{Ràng buộc tĩnh}{Liu, Löffler và Hofstedt (ICAART 2019), \emph{Solving the Social Golfers Problems by Constraint Programming in sequential and parallel}.}
+\point{Bằng chứng}{CSV kết quả và kích thước: \texttt{report/data/}; A/B: \texttt{docs/solution.md}; mã nguồn các bộ giải.}
+\point{Phân công}{Cùng thiết kế mô hình. Thành: bộ giải, layout, công cụ đo và chạy thử. Cảnh: kiểm chứng, phân tích, báo cáo và slide.}
+\smallcopy Hỗ trợ AI: Claude cho phần triển khai/viết trước đây; OpenAI Codex cho rà soát, sửa báo cáo và slide. Nhóm chịu trách nhiệm về nội dung.
+\end{slide}
+\end{document}

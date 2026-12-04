@@ -399,7 +399,7 @@ Unit tests & xUnit v3, AwesomeAssertions & NuGet packages \\
 Figures & cnsplots~\cite{cnsplots}, matplotlib, pandas & Python libraries used by \texttt{report/scripts/figures.py} \\
 Report layout & Elsevier \texttt{cas-sc} template; course sample \LaTeX{} file & Document class and preamble \\
 Editing of the report and slides & humanizer; Research-Paper-Writing-Skills & Writing checklists for plain prose, claim--evidence alignment and table style \\
-Code, report, scripts and slides & Claude (Anthropic); OpenAI Codex (report revision) & AI assistance; see the declaration of generative AI use \\
+Code, report, scripts and slides & Claude (Anthropic); OpenAI Codex (report and slide revision) & AI assistance; see the declaration of generative AI use \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -424,7 +424,7 @@ The source code of the three solvers, the benchmark harness, the raw results (\t
 \end{samepage}
 
 \section*{Declaration of generative AI use}
-The authors used Claude (Anthropic) as an AI assistant. In the implementation, Claude is recorded as co-author of the commits that wrote the solvers, the benchmark harness and the documentation. For this report, it helped structure the text, write the scripts that compute model sizes, tables and figures from the measured data, and prepare the slides. A subsequent revision used OpenAI Codex to check review comments against the source and recorded results and to edit the report; no new benchmark results were generated. The authors retain responsibility for reviewing the content.
+The authors used Claude (Anthropic) as an AI assistant. In the implementation, Claude is recorded as co-author of the commits that wrote the solvers, the benchmark harness and the documentation. For this report, it helped structure the text, write the scripts that compute model sizes, tables and figures from the measured data, and prepare the slides. A subsequent revision used OpenAI Codex to check review comments against the source and recorded results and to edit the report and slides; no new benchmark results were generated. The authors retain responsibility for reviewing the content.
 
 \begin{thebibliography}{10}
 
@@ -490,7 +490,7 @@ Both & Model design & Study the NSE paper~\cite{kieu2026} and the constraints of
  & Analysis scripts & \texttt{model\_size.py} (model sizes, checked against the program's logs), \texttt{tables.py}, \texttt{figures.py} with cnsplots (\texttt{report/scripts}) \\
  & Result verification & Checking every claim of the report against the measured data; correction of the tight-instance list and of unsupported causal claims (\texttt{report/REVIEW.md}) \\
  & Report & Writing of this report in the Elsevier \texttt{cas-sc} template: all sections, tables and figures; editing with the humanizer and research-paper-writing guides \\
- & Presentation & 18-slide deck with Vietnamese speaker notes and its PDF version (\texttt{report/slides.pdf}) \\
+ & Presentation & 18 main slides and two backup slides, with editable LaTeX source and a PDF version (\texttt{report/slides.tex}, \texttt{report/slides.pdf}) \\
 \bottomrule
 \end{tabular}
 \end{table*}

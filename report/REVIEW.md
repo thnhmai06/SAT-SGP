@@ -86,3 +86,28 @@ Dashes that remain are part of names (CRediT roles, journal and conference title
   warning at `maketitle`; the rendered first page was inspected and has no visible clipping or overlap.
 - Raw CSV files, solver code and benchmark settings were unchanged. The optional wider literature survey and
   additional experiments remain future work.
+
+## Slide revision (4 December 2026)
+
+- Replaced the stale PDF with 18 main slides and two backup slides, using a white background, black text,
+  large type and short tables. Added editable `slides.tex` and its rebuild command to the README.
+- Covered the implemented techniques: ALO and pairwise AMO, NSC, SB1/SB2, C8/C9, Liu family restrictions and
+  GS2 backtracking, fixed-cell pruning, CP globals and tight equality, ILP AND/clique/table constraints,
+  independent validation, process measurement and analysis scripts. Unimplemented extensions remain future work.
+- Aligned claims with the reviewed report: equivalent solution sets do not isolate paradigm effects;
+  CP sets alone show no measured gain; the tight equality helps 7-7-8; ILP clique effects are mixed;
+  weak local AND relaxation is a hypothesis, and no observed memory limit was claimed.
+- Checked the aggregate results and selected-case times against the CSV, and verified the 3-3-4 example
+  has 36 distinct pairs. Built and visually inspected all 20 slides; checked page bounds, one-line titles,
+  numbering and the absence of overfull boxes or missing glyphs. Sources are given on each slide.
+- Updated the report's presentation description and AI declaration, rebuilt its 14-page PDF, and inspected
+  the three changed pages. Solver code, raw data and benchmark settings were unchanged.
+
+### Vietnamese slide revision
+
+- Translated the 20-slide deck into Vietnamese at the authors' request, preserving technical names,
+  formulas, reference titles and measured values. Added solid blue title banners with white headings;
+  body text remains black on white. Shortened copy to keep every heading on one line.
+- Recompiled and inspected all pages for Vietnamese glyphs, table fit and clipping. Verified 20 pages,
+  blue banners, white single-line headings, page bounds, numbering and agreement with the result CSV.
+  The slide build has no overfull-box, missing-character or unresolved-reference warnings.
